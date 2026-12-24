@@ -249,4 +249,34 @@ export default [
       posição: 2,
     },
   }),
+  ...teste({
+    entrada: "1 &&",
+    erro: bloco(`
+      testar.js
+      1: 1 &&
+             ^ 5
+      Erro de sintaxe. Esperava:
+        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+    `),
+  }),
+  ...teste({
+    entrada: "1 ||",
+    erro: bloco(`
+      testar.js
+      1: 1 ||
+             ^ 5
+      Erro de sintaxe. Esperava:
+        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+    `),
+  }),
+  ...teste({
+    entrada: "!",
+    erro: bloco(`
+      testar.js
+      1: !
+          ^ 2
+      Erro de sintaxe. Esperava:
+        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+    `),
+  }),
 ]

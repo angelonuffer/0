@@ -211,4 +211,24 @@ export default [
     `),
     js: "[10,20,30,40,50,60,70]",
   }),
+  ...teste({
+    entrada: "[ 1 ; 2",
+    erro: bloco(`
+      testar.js
+      1: [ 1 ; 2
+                ^ 8
+      Erro de sintaxe. Esperava:
+        "]"
+    `),
+  }),
+  ...teste({
+    entrada: "[ ... ]",
+    erro: bloco(`
+      testar.js
+      1: [ ... ]
+               ^ 7
+      Erro de sintaxe. Esperava:
+        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+    `),
+  }),
 ]
