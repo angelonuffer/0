@@ -262,7 +262,23 @@ const bloco = mapear(
     : { bloco: [primeira, ...demais] },
 )
 
-export const símbolos_para_árvore = esquerda(
+const analisar_símbolos = esquerda(
   bloco,
   fim,
 )
+
+export const símbolos_para_árvore = estado => {
+  const resultado = analisar_símbolos(estado)
+  if (!resultado.erro) return resultado
+
+  const tokens = estado.entrada
+  const posição_no_código = tokens[resultado.posição]?.início
+    ?? tokens.fim_da_entrada
+    ?? tokens.at(-1)?.fim
+    ?? estado.posição
+
+  return {
+    ...resultado,
+    posição: posição_no_código,
+  }
+}
