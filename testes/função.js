@@ -175,4 +175,41 @@ export default [
     `),
     valor: 0,
   }),
+  ...teste({
+    entrada: "x =>",
+    erro: bloco(`
+      testar.js
+      1: x =>
+             ^ 5
+      Erro de sintaxe. Esperava:
+        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+    `),
+  }),
+  ...teste({
+    entrada: bloco(`
+      x =>
+        | x > 0 =>
+    `),
+    erro: bloco(`
+      testar.js
+      2:   | x > 0 =>
+                     ^ 13
+      Erro de sintaxe. Esperava:
+        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+    `),
+  }),
+  ...teste({
+    entrada: bloco(`
+      x =>
+        | x > 0
+        0
+    `),
+    erro: bloco(`
+      testar.js
+      3:   0
+           ^ 3
+      Erro de sintaxe. Esperava:
+        "=>"
+    `),
+  }),
 ]

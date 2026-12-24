@@ -110,4 +110,34 @@ export default [
     `),
     árvore: { erro: "fim da entrada", posição: 2 },
   }),
+  ...teste({
+    entrada: "$ x",
+    erro: bloco(`
+      testar.js
+      1: $ x
+            ^ 4
+      Erro de sintaxe. Esperava:
+        "="
+    `),
+  }),
+  ...teste({
+    entrada: "$ x =",
+    erro: bloco(`
+      testar.js
+      1: $ x =
+              ^ 6
+      Erro de sintaxe. Esperava:
+        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+    `),
+  }),
+  ...teste({
+    entrada: "$ = 1",
+    erro: bloco(`
+      testar.js
+      1: $ = 1
+           ^ 3
+      Erro de sintaxe. Esperava:
+        identificador
+    `),
+  }),
 ]

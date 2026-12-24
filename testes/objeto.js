@@ -183,4 +183,34 @@ export default [
     `),
     js: "12",
   }),
+  ...teste({
+    entrada: "{ nome 1 }",
+    erro: bloco(`
+      testar.js
+      1: { nome 1 }
+                ^ 8
+      Erro de sintaxe. Esperava:
+        ":"
+    `),
+  }),
+  ...teste({
+    entrada: "{ nome: }",
+    erro: bloco(`
+      testar.js
+      1: { nome: }
+                 ^ 9
+      Erro de sintaxe. Esperava:
+        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+    `),
+  }),
+  ...teste({
+    entrada: "{ nome: 1",
+    erro: bloco(`
+      testar.js
+      1: { nome: 1
+                  ^ 10
+      Erro de sintaxe. Esperava:
+        "}"
+    `),
+  }),
 ]
