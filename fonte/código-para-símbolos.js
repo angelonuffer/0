@@ -8,7 +8,37 @@ const regra = (expressão, ao_encontrar = () => {}) => ({
 });
 
 const regras = {
-  ignore: regra(/(?:\/\/[^\r\n]*|\s+)/g),
+  ignore: {
+    encontrar: ({ entrada, posição }) => {
+      if (/^\s/.test(entrada.slice(posição))) {
+        return /^\s+/.exec(entrada.slice(posição));
+      }
+      if (entrada.startsWith("//", posição)) {
+        return /^[^\r\n]*/.exec(entrada.slice(posição));
+      }
+      if (entrada.startsWith("/*", posição)) {
+        let profundidade = 1;
+        let fim = posição + 2;
+        while (fim < entrada.length && profundidade > 0) {
+          if (entrada.startsWith("/*", fim)) {
+            profundidade++;
+            fim += 2;
+          } else if (entrada.startsWith("*/", fim)) {
+            profundidade--;
+            fim += 2;
+          } else {
+            fim++;
+          }
+        }
+        if (profundidade > 0) {
+          throw new Error(`Erro léxico na posição ${entrada.length}`);
+        }
+        const texto = entrada.slice(posição, fim);
+        return [texto];
+      }
+      return null;
+    },
+  },
   texto: regra(/"([^\"]*)"/g),
   modelo_texto: {
     encontrar: ({ entrada, posição, estado }) => {
