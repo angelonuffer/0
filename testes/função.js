@@ -101,7 +101,10 @@ export default [
         y + 3
       )
     `),
-    árvore: { erro: "fim da entrada", posição: 1 },
+    árvore: {
+      erro: "\"!\" | \"(\" | \"[\" | \"{\" | \"#\" | identificador | modelo_texto | número | texto",
+      posição: 3,
+    },
   }),
   ...teste({
     entrada: bloco(`

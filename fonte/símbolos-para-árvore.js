@@ -1,4 +1,4 @@
-import { alternativa, encadeamento, esquerda, fim, mapear, opcional, prever, repetição, sequência, símbolo, tente, tipo } from "./dialeto.js"
+import { alternativa, encadeamento, esquerda, fim, mapear, opcional, prever, repetição, sequência, símbolo, tipo } from "./dialeto.js"
 
 let expressão
 let unário
@@ -245,8 +245,9 @@ const função = mapear(
   }),
 )
 
-expressão = alternativa(
-  tente(função),
+expressão = prever(
+  estado => !sequência(tipo("identificador"), símbolo("=>"))(estado).erro,
+  função,
   expressão_com_operadores,
 )
 
