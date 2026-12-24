@@ -60,6 +60,16 @@ Comentários começam com `//` e continuam até o fim da linha:
 1 + 2 // isto também é ignorado
 ```
 
+Comentários em bloco começam com `/*` e terminam com `*/`. Eles podem
+abranger várias linhas e podem ser aninhados:
+
+```0
+/* isto é ignorado
+   /* inclusive este comentário interno */
+*/
+1 + 2
+```
+
 A quebra de linha participa da aplicação de funções: argumentos são aplicados em uma função somente na mesma linha em que essa função aparece.
 
 ## 4. Tipos de átomo

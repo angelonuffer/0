@@ -66,6 +66,24 @@ export default [
     ]
   }),
   ...teste({
+    entrada: "/* comentário */42",
+    símbolos: [
+      { número: "42", início: 16, fim: 18 }
+    ]
+  }),
+  ...teste({
+    entrada: "/* externo /* interno */ externo */42",
+    símbolos: [
+      { número: "42", início: 35, fim: 37 }
+    ]
+  }),
+  ...teste({
+    entrada: "/* primeira\nsegunda\n*/42",
+    símbolos: [
+      { número: "42", início: 22, fim: 24 }
+    ]
+  }),
+  ...teste({
     entrada: bloco(`
       a
       b
