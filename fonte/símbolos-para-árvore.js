@@ -199,14 +199,6 @@ const guarda = mapear(
   ([, condição, , corpo]) => ({ guarda: { condição, corpo } }),
 )
 
-const guarda_final = mapear(
-  sequência(
-    símbolo("|"),
-    expressão_diferida,
-  ),
-  ([, corpo]) => ({ guarda: { corpo } }),
-)
-
 const associação = mapear(
   sequência(
     símbolo("$"),
@@ -220,8 +212,8 @@ const associação = mapear(
 )
 
 const elemento_do_corpo_da_função = alternativa(
-  tente(guarda),
-  tente(associação),
+  guarda,
+  associação,
   expressão_diferida,
 )
 
@@ -229,10 +221,9 @@ const bloco_do_corpo_da_função = mapear(
   sequência(
     elemento_do_corpo_da_função,
     repetição(elemento_do_corpo_da_função),
-    opcional(tente(guarda_final), undefined),
   ),
-  ([primeira, demais, final]) => ({
-    bloco: [primeira, ...demais, ...(final ? [final] : [])],
+  ([primeira, demais]) => ({
+    bloco: [primeira, ...demais],
   }),
 )
 

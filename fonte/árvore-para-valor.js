@@ -109,6 +109,12 @@ const transformar = (árvore, ambiente = new Map()) => {
 
     const guardas = árvore.bloco.filter(instrução => instrução.guarda !== undefined)
     if (guardas.length > 0) {
+      const última = árvore.bloco.at(-1)
+      const alternativa = última?.guarda
+        ? undefined
+        : última?.associação
+          ? undefined
+          : última
       for (const [índice, instrução] of guardas.entries()) {
         if (instrução.guarda.condição === undefined) {
           return transformar(instrução.guarda.corpo, escopo)
@@ -119,19 +125,22 @@ const transformar = (árvore, ambiente = new Map()) => {
           && condição.objeto === undefined
           && condição.função === undefined) {
           return {
-            bloco: guardas.slice(índice).map(({ guarda }) => ({
-              guarda: {
-                ...(guarda.condição === undefined
-                  ? {}
-                  : { condição: transformar(guarda.condição, escopo) }),
-                corpo: transformar(guarda.corpo, escopo),
-              },
-            })),
+            bloco: [
+              ...guardas.slice(índice).map(({ guarda }) => ({
+                guarda: {
+                  ...(guarda.condição === undefined
+                    ? {}
+                    : { condição: transformar(guarda.condição, escopo) }),
+                  corpo: transformar(guarda.corpo, escopo),
+                },
+              })),
+              ...(alternativa ? [alternativa] : []),
+            ],
           }
         }
         if (condição) return transformar(instrução.guarda.corpo, escopo)
       }
-      return undefined
+      return alternativa ? transformar(alternativa, escopo) : undefined
     }
 
     const última = árvore.bloco.at(-1)

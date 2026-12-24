@@ -49,13 +49,17 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false)
 
   if (árvore?.bloco) {
     if (corpo_de_função && árvore.bloco.some(instrução => instrução.guarda !== undefined)) {
+      const última = árvore.bloco.at(-1)
+      const alternativa = última?.guarda || última?.associação
+        ? "undefined"
+        : converter(última, false)
       return árvore.bloco
         .filter(instrução => instrução.guarda !== undefined)
         .reduceRight((alternativa, instrução) => {
           const { condição, corpo } = instrução.guarda
           if (condição === undefined) return converter(corpo, false)
           return `${converter(condição, false, false, true)}?${converter(corpo, false)}:${alternativa}`
-        }, "undefined")
+        }, alternativa)
     }
 
     const último = árvore.bloco.length - 1

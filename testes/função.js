@@ -108,7 +108,7 @@ export default [
       x =>
         $ y = x + 1
         | y > 0 => y
-        | 0
+        0
     `),
     árvore: {
       função: {
@@ -128,9 +128,7 @@ export default [
               } },
               corpo: { identificador: "y" },
             } },
-            { guarda: {
-              corpo: { número: "0" },
-            } },
+            { número: "0" },
           ],
         },
       },
@@ -141,7 +139,7 @@ export default [
       (x =>
         $ y = x + 1
         | y > 0 => y
-        | 0
+        0
       ) 4
     `),
     valor: 5,
@@ -151,7 +149,7 @@ export default [
       x =>
         $ y = x + 1
         | y > 0 => y
-        | 0
+        0
     `),
     js: "(x)=>x+1>0?x+1:0",
   }),
@@ -161,7 +159,7 @@ export default [
         $ unused = 1 / 0
         $ y = x + 1
         | y > 0 => y
-        | 0
+        0
     `),
     js: "(x)=>x+1>0?x+1:0",
   }),
@@ -169,7 +167,7 @@ export default [
     entrada: bloco(`
       (x =>
         | x > 0 => x
-        | 0
+        0
       ) 0
     `),
     valor: 0,
