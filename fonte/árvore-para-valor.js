@@ -260,3 +260,16 @@ const transformar = (árvore, ambiente = new Map()) => {
 }
 
 export const árvore_para_valor = (árvore, ambiente = new Map()) => transformar(árvore, ambiente)
+
+export const aplicar_função = (função, argumento) => {
+  if (função?.função?.parâmetro === undefined) {
+    throw new Error("A expressão final do módulo não é uma função")
+  }
+
+  const escopo = new Map(função.função.ambiente)
+  escopo.set(função.função.parâmetro, {
+    avaliada: true,
+    valor: argumento,
+  })
+  return transformar(função.função.corpo, escopo)
+}

@@ -11,6 +11,15 @@ npx angelonuffer/0 <módulo.0>
 ```
 
 Avalia a expressão final do módulo e imprime o resultado.
+Quando o resultado é uma função, a CLI o executa como uma máquina de estados.
+A primeira mensagem contém `[{ }, 0, argv, envp]`; retornos devem ser listas
+com o objeto de estados como primeiro item e o número da chamada como segundo.
+
+Os comandos inicialmente suportados são escrever (`1`) na saída padrão
+e sair (`60`), usando seus números como referências. A mensagem de escrever é
+`[estado, 1, 1, texto]`; a mensagem de sair é `[estado, 60, código]`.
+O estado retornado pela função é usado na próxima chamada da máquina.
+
 Arquivos `.0` na mesma pasta ficam disponíveis como identificadores com o nome
 do arquivo sem a extensão. Eles só são lidos e avaliados quando o identificador
 é utilizado.
