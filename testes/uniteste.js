@@ -20,10 +20,10 @@ const iguais = (a, b) => {
   return false;
 }
 
-export const testar = testes => {
-  const falhas = testes.map(({ função, argumento, retorno_esperado }) => {
+export const testar = async testes => {
+  const falhas = (await Promise.all(testes.map(async ({ função, argumento, retorno_esperado }) => {
     try {
-      const retorno = função(argumento)
+      const retorno = await função(argumento)
       if (! iguais(retorno, retorno_esperado)) {
         return bloco(`
           função:
@@ -47,7 +47,7 @@ export const testar = testes => {
       `)
     }
     return null
-  }).filter(resultado => resultado !== null)
+  }))).filter(resultado => resultado !== null)
   if (falhas.length === 0) return {
     código: 0,
     saída: `✅ Todos os ${testes.length} testes passaram!`,

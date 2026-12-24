@@ -1,9 +1,36 @@
 import { fileURLToPath } from "node:url"
 import { bloco, teste } from "./comum.js"
+import { executar_arquivo } from "../fonte/módulo.js"
 
 const arquivo = fileURLToPath(import.meta.url)
 
 export default [
+  {
+    função: async () => {
+      const fetch_original = globalThis.fetch
+      const módulos = new Map([
+        ["https://exemplo.com/pasta/a.0", '$ valor = @ "b.0"\nvalor 3'],
+        ["https://exemplo.com/pasta/b.0", '$ valor = @ "../c.0"\nvalor'],
+        ["https://exemplo.com/c.0", "x => x + 1"],
+      ])
+      globalThis.fetch = async url => {
+        const texto = módulos.get(String(url))
+        return {
+          ok: texto !== undefined,
+          status: texto !== undefined ? 200 : 404,
+          statusText: texto !== undefined ? "OK" : "Not Found",
+          text: async () => texto,
+        }
+      }
+      try {
+        return await executar_arquivo("https://exemplo.com/pasta/a.0")
+      } finally {
+        globalThis.fetch = fetch_original
+      }
+    },
+    argumento: undefined,
+    retorno_esperado: 4,
+  },
   ...teste({
     entrada: bloco(`
       $ biblioteca = @"biblioteca"

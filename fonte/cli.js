@@ -48,7 +48,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.a
 		process.exitCode = 1
 	} else {
 		try {
-			const resultado = executar_arquivo(arquivo)
+			const resultado = await executar_arquivo(arquivo)
 			if (resultado?.função !== undefined) {
 				executar_máquina(resultado)
 			} else {

@@ -14,7 +14,7 @@ import léxico from "./testes/léxico.js"
 import simplificação from "./testes/simplificação.js"
 import cli from "./testes/cli.js"
 
-const resultado = testar([
+const resultado = await testar([
   ...aritmética,
   ...comparação,
   ...lógica,

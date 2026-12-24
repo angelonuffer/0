@@ -10,6 +10,15 @@ Para executar um arquivo `.0`:
 npx angelonuffer/0 <módulo.0>
 ```
 
+Também é possível executar um módulo por URL HTTPS:
+
+```bash
+npx angelonuffer/0 https://exemplo.com/pasta/módulo.0
+```
+
+As importações dentro de módulos HTTPS são resolvidas pela URL do módulo.
+Assim, `@ "../biblioteca.0"` usa o diretório superior da URL atual.
+
 Avalia a expressão final do módulo e imprime o resultado.
 Quando o resultado é uma função, a CLI o executa como uma máquina de estados.
 A primeira mensagem contém `[{ }, 0, argv, envp]`; retornos devem ser listas
