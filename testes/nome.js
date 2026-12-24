@@ -99,7 +99,10 @@ export default [
       )
       a * b
     `),
-    árvore: { erro: "fim da entrada", posição: 4 },
+    árvore: {
+      erro: "\"!\" | \"(\" | \"[\" | \"{\" | \"#\" | identificador | modelo_texto | número | texto",
+      posição: 8,
+    },
   }),
   ...teste({
     entrada: bloco(`

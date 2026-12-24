@@ -250,7 +250,7 @@ expressão = alternativa(
   expressão_com_operadores,
 )
 
-const elemento_do_bloco = alternativa(tente(associação), expressão)
+const elemento_do_bloco = alternativa(associação, expressão)
 
 const bloco = mapear(
   sequência(elemento_do_bloco, repetição(elemento_do_bloco)),
