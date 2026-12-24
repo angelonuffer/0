@@ -28,4 +28,20 @@ export default [
     valor: 42,
     arquivo,
   }),
+  ...teste({
+    entrada: bloco(`
+      $ incremento = @ "submódulos/b.0"
+      incremento 4
+    `),
+    valor: 5,
+    arquivo,
+  }),
+  ...teste({
+    entrada: bloco(`
+      $ incremento = @ "submódulos/b-pai.0"
+      incremento 6
+    `),
+    valor: 7,
+    arquivo,
+  }),
 ]
