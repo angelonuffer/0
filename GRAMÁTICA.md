@@ -1,0 +1,367 @@
+# Gramática da linguagem 0
+
+Este documento descreve a sintaxe e o comportamento da linguagem 0.
+
+## 1. Tokens léxicos
+
+A análise léxica reconhece os seguintes tipos:
+
+| Tipo | Exemplos |
+| --- | --- |
+| `número` | `0`, `42`, `2147483647` |
+| `texto` | `"abc"` |
+| `modelo_texto` | `` `abc` ``, `` `Olá ${nome}` `` |
+| `identificador` | `x`, `lista_1`, `_interno` |
+| `operador` | `=>`, `>=`, `<=`, `==`, `!=`, `&&`, `\|\|`, `\|`, `+`, `*`, `/`, `>`, `<`, `!`, `-` |
+| `pontuação` | `...`, `[`, `]`, `{`, `}`, `(`, `)`, `;`, `:`, `#`, `$`, `=`, `\|` |
+
+Os símbolos são reconhecidos antes de identificadores e números conforme a ordem das regras léxicas. Espaços em branco e comentários não geram tokens.
+
+## 2. Programa e blocos
+
+Um programa é uma expressão ou uma sequência de elementos separados por linhas ou por espaços.
+
+```0
+42
+```
+
+```0
+$ x = 10
+$ y = 20
+x + y
+```
+
+Os elementos de um bloco são avaliados em sequência. O valor do bloco é o resultado do último elemento, exceto quando o último elemento é uma associação.
+
+Cada associação cria um nome no bloco atual:
+
+```0
+$ nome = expressão
+```
+
+Nomes válidos começam com uma letra ou `_` e podem continuar com letras, dígitos ou `_`:
+
+```text
+incrementar
+lista_1
+_interno
+```
+
+O conteúdo dos módulos `.0` é tratado como o bloco do arquivo.
+
+## 3. Espaços, comentários e linhas
+
+Espaços, tabulações e quebras de linha são ignorados fora das cadeias de caracteres e dos modelos de texto.
+
+Comentários começam com `//` e continuam até o fim da linha:
+
+```0
+// isto é ignorado
+1 + 2 // isto também é ignorado
+```
+
+A quebra de linha participa da aplicação de funções: argumentos são aplicados em uma função somente na mesma linha em que essa função aparece.
+
+## 4. Tipos de átomo
+
+### 3.1 Números
+
+Os números são sequências de um ou mais dígitos:
+
+```0
+0
+42
+2147483647
+```
+
+No valor da linguagem são convertidos para números JavaScript. Entradas numéricas muito grandes podem deixar de ser representadas exatamente.
+
+### 3.2 Textos
+
+Textos usam aspas duplas:
+
+```0
+"Olá"
+""
+"a string pode conter espaços"
+```
+
+Aspas dentro do texto não possuem uma regra de escape especial no léxico atual.
+
+### 3.3 Modelos de texto
+
+Modelos de texto usam crases:
+
+```0
+`Olá`
+```
+
+Valores podem ser interpolados com `${...}`:
+
+```0
+$ nome = "Alice"
+$ sobrenome = "Silva"
+`Nome: ${nome} ${sobrenome}`
+```
+
+Em um modelo interpolado, os valores são convertidos em texto antes da concatenação.
+
+### 3.4 Listas
+
+Uma lista usa `[` e `]` e separa seus elementos com `;`:
+
+```0
+[]
+[ 2 ; 3 ; 5 ]
+```
+
+O `;` final é opcional:
+
+```0
+[ 1 ; 2 ; ]
+```
+
+Um elemento pode ser propagado com `...`:
+
+```0
+$ base = [ 10 ; 20 ]
+$ completa = [ ...base ; 30 ]
+```
+
+### 3.5 Objetos
+
+Um objeto usa `{` e `}` e separa membros com `;`:
+
+```0
+{ nome: "Alice" ; idade: 42 }
+{ "nome": "Alice" ; "idade": 42 }
+```
+
+As chaves podem ser identificadores ou textos:
+
+```0
+{ ativo: 1 }
+{ "nome completo": "Alice Silva" }
+```
+
+O `;` final é opcional.
+
+Um objeto pode receber membros de outro objeto com propagação:
+
+```0
+$ pessoa = { "nome": "Alice" }
+{ ...pessoa ; "ativo": 1 }
+```
+
+Membros posteriores substituem membros anteriores.
+
+### 3.6 Agrupamento
+
+Parênteses alteram a associação das expressões:
+
+```0
+(2 + 3) * 4
+```
+
+## 5. Aplicação
+
+A função e seus argumentos são escritos como expressões separadas por espaço, na mesma linha:
+
+```0
+função argumento
+```
+
+Várias aplicações são associadas à esquerda:
+
+```0
+f 1 2
+```
+
+é equivalente a:
+
+```0
+(f 1) 2
+```
+
+Aplicação funciona também sobre listas e textos: um índice numérico seleciona o elemento:
+
+```0
+$ lista = [ 10 ; 20 ; 30 ]
+lista 1
+```
+
+```0
+$ texto = "abcdef"
+texto 2
+```
+
+Objetos podem ser indexados por uma chave textual:
+
+```0
+$ pessoa = { "nome": "Alice" }
+pessoa "nome"
+```
+
+Objetos e listas podem combinar aplicação e métodos:
+
+```0
+$ operações = { "incrementar": x => x + 1 }
+operações "incrementar" 4
+```
+
+## 6. Funções
+
+Uma função possui um único parâmetro, seguido por `=>`:
+
+```0
+x => x + 1
+```
+
+O corpo pode ser uma expressão simples:
+
+```0
+x => x * 2
+```
+
+Funções podem ser aninhadas:
+
+```0
+x => y => x + y
+```
+
+Aplicação direta:
+
+```0
+(x => x + 1) 4
+```
+
+No corpo de uma função multilinear, podem existir associações e guardas:
+
+```0
+x =>
+  $ y = x + 1
+  | y > 0 => y
+  | 0
+```
+
+Cada guarda condicional começa por `|`, seguida de uma condição, `=>` e o corpo:
+
+```0
+| condição => resultado
+```
+
+A guarda final não possui condição e é usada como alternativa padrão:
+
+```0
+| resultado_padrão
+```
+
+Na avaliação, as guardas são testadas em ordem. A primeira condição verdadeira seleciona seu corpo.
+
+Uma associação em um corpo pode ser usada pelas expressões seguintes e não aparece como resultado.
+
+## 7. Operadores
+
+### 7.1 Operadores unários
+
+| Operador | Uso | Significado |
+|---|---|---|
+| `!` | `! expressão` | negação lógica |
+| `#` | `# expressão` | quantidade de elementos de texto ou lista |
+
+Exemplos:
+
+```0
+! 0
+! 1
+#"texto"
+#lista
+```
+
+### 7.2 Operadores binários
+
+A linguagem usa os seguintes operadores:
+
+| Operador | Significado |
+| --- | --- |
+| `*` | multiplicação |
+| `/` | divisão |
+| `+` | adição |
+| `-` | subtração |
+| `>` | maior que |
+| `>=` | maior ou igual a |
+| `<` | menor que |
+| `<=` | menor ou igual a |
+| `==` | igualdade |
+| `!=` | desigualdade |
+| `&&` | conjunção |
+| `\|\|` | disjunção |
+
+Os operadores são associados da esquerda para a direita.
+
+### 7.3 Precedência
+
+Da maior para a menor precedência:
+
+1. Átomos, agrupamento, aplicação e operadores unários
+2. `*`, `/`
+3. `+`, `-`
+4. `>`, `>=`, `<`, `<=`
+5. `==`, `!=`
+6. `&&`
+7. `||`
+8. Funções
+
+Exemplo:
+
+```0
+2 + 3 * 4
+```
+
+calcula `14`, pois `*` tem precedência maior que `+`.
+
+As comparações e igualdades usam os operadores correspondentes de JavaScript. Os valores booleanos podem aparecer internamente como números `1` e `0` na linguagem 0.
+
+A conjunção e a disjunção têm comportamento curto-circuitado:
+
+- `0 && expressão` produz `0` sem avaliar `expressão`.
+- `1 || expressão` produz `1` sem avaliar `expressão`.
+- Quando necessário, `&&` produz o valor da direita.
+- Quando necessário, `||` produz o valor da esquerda.
+
+Operações não finitas não são resolvidas para números JavaScript especiais; permanecem como operações ou blocos sintáticos, conforme o contexto.
+
+## 8. Valores especiais
+
+### Verdade e falsidade
+
+Não existe um literal booleano dedicado na gramática principal. Números diferentes de zero são verdadeiros e zero é falso.
+
+Comparações, negações e resultados booleanos são representados por `1` ou `0`.
+
+### Valor indefinido
+
+Um bloco cujo último elemento é uma associação não produz um valor. A ausência de `return` também pode resultar em `undefined` em conversões internas para JavaScript.
+
+## 9. Identificadores, módulos e carregamento
+
+Arquivos com extensão `.0` podem ser usados como módulos pelo nome do arquivo.
+
+Por exemplo, um arquivo `incrementar.0` pode ser referenciado assim:
+
+```0
+incrementar 4
+```
+
+Somente arquivos `.0` válidos no diretório do módulo atual são adicionados ao ambiente. O nome do módulo deve obedecer às mesmas regras de identificador.
+
+Um módulo não é importado apenas porque existe no diretório: seu arquivo é carregado e avaliado somente quando o identificador correspondente é utilizado.
+
+O identificador do módulo pode ser associado a outro nome:
+
+```0
+$ incremento = biblioteca
+incremento 6
+```
+
+A resolução procura o identificador em primeiro lugar no ambiente local, depois no ambiente do módulo atual.
