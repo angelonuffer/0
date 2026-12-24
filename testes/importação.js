@@ -12,6 +12,7 @@ export default [
         ["https://exemplo.com/pasta/a.0", '$ valor = @ "b.0"\nvalor 3'],
         ["https://exemplo.com/pasta/b.0", '$ valor = @ "../c.0"\nvalor'],
         ["https://exemplo.com/c.0", "x => x + 1"],
+        ["https://exemplo.com/direto.0", '$ valor = @ "https://exemplo.com/c.0"\nvalor 5'],
       ])
       globalThis.fetch = async url => {
         const texto = módulos.get(String(url))
@@ -23,13 +24,15 @@ export default [
         }
       }
       try {
-        return await executar_arquivo("https://exemplo.com/pasta/a.0")
+        const relativo = await executar_arquivo("https://exemplo.com/pasta/a.0")
+        const direto = await executar_arquivo("https://exemplo.com/direto.0")
+        return [relativo, direto]
       } finally {
         globalThis.fetch = fetch_original
       }
     },
     argumento: undefined,
-    retorno_esperado: 4,
+    retorno_esperado: [4, 6],
   },
   ...teste({
     entrada: bloco(`

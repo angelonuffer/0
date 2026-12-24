@@ -29,7 +29,7 @@ export const testar = async testes => {
           função:
             ${função.name || "anônima"}
           argumento:
-            ${JSON.stringify(argumento, null, 2).replace(/\n/g, "\n  ")}
+            ${JSON.stringify(argumento, null, 2)?.replace(/\n/g, "\n  ") ?? String(argumento)}
           retorno esperado:
             ${JSON.stringify(retorno_esperado, null, 2).replace(/\n/g, "\n  ")}
           retorno:
@@ -41,7 +41,7 @@ export const testar = async testes => {
         função:
           ${função.name || "anônima"}
         argumento:
-          ${JSON.stringify(argumento, null, 2).replace(/\n/g, "\n  ")}
+          ${JSON.stringify(argumento, null, 2)?.replace(/\n/g, "\n  ") ?? String(argumento)}
         erro interno:
           ${erro.stack}
       `)
