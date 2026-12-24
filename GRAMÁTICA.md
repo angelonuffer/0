@@ -241,7 +241,7 @@ No corpo de uma função multilinear, podem existir associações e guardas:
 x =>
   $ y = x + 1
   | y > 0 => y
-  | 0
+  0
 ```
 
 Cada guarda condicional começa por `|`, seguida de uma condição, `=>` e o corpo:
@@ -250,13 +250,14 @@ Cada guarda condicional começa por `|`, seguida de uma condição, `=>` e o cor
 | condição => resultado
 ```
 
-A guarda final não possui condição e é usada como alternativa padrão:
+Na avaliação, as guardas são testadas em ordem. A primeira condição verdadeira seleciona seu corpo.
+Se nenhuma condição for verdadeira, o último elemento do corpo da função é usado como alternativa:
 
 ```0
-| resultado_padrão
+x =>
+  | x > 0 => x
+  0
 ```
-
-Na avaliação, as guardas são testadas em ordem. A primeira condição verdadeira seleciona seu corpo.
 
 Uma associação em um corpo pode ser usada pelas expressões seguintes e não aparece como resultado.
 
