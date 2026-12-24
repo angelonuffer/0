@@ -2,6 +2,17 @@ import { bloco, teste } from "./comum.js"
 
 export default [
   ...teste({
+    entrada: '$ ação = 7\nação',
+    símbolos: [
+      { pontuação: '$' },
+      { identificador: 'ação' },
+      { pontuação: '=' },
+      { número: '7' },
+      { identificador: 'ação' },
+    ],
+    valor: 7,
+  }),
+  ...teste({
     entrada: bloco(`
       $ a = 11
       12 + a

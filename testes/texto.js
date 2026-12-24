@@ -2,6 +2,14 @@ import { bloco, teste } from "./comum.js"
 
 export default [
   ...teste({
+    entrada: '{} `ok`',
+    símbolos: [
+      { pontuação: '{' },
+      { pontuação: '}' },
+      { modelo_texto: '`ok`' },
+    ],
+  }),
+  ...teste({
     entrada: bloco(`
       "abc"
     `),

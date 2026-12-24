@@ -1,25 +1,63 @@
+const regra = (expressão, ao_encontrar = () => {}) => ({
+  expressão,
+  encontrar: ({ entrada, posição }) => {
+    const regex = new RegExp(`^(?:${expressão.source})`, expressão.flags.replace(/[gy]/g, ""));
+    return regex.exec(entrada.slice(posição));
+  },
+  ao_encontrar,
+});
+
 const regras = {
-  ignore: /(?:\/\/[^\r\n]*|\s+)/g,
-  texto: /"([^\"]*)"/g,
-  modelo_texto: /(?:`|})[^`]*?(?:\$\{|`)/g,
-  número: /[0-9]+/g,
-  identificador: /[a-zA-Z_][a-zA-Z_0-9]*/g,
-  operador: /=>|>=|<=|==|!=|&&|\|\||\||[+*/><!-]/g,
-  pontuação: /\.\.\.|[\[\]{}();:#$=]/g,
-}
+  ignore: regra(/(?:\/\/[^\r\n]*|\s+)/g),
+  texto: regra(/"([^\"]*)"/g),
+  modelo_texto: {
+    encontrar: ({ entrada, posição, estado }) => {
+      const expressão = estado.aguardando_segmento_do_modelo
+        && entrada[posição] === "}"
+        && estado.profundidade_do_interpolação === 0
+        ? /^}[^`]*?(?:\$\{|`)/
+        : /^`[^`]*?(?:\$\{|`)/;
+      return expressão.exec(entrada.slice(posição));
+    },
+    ao_encontrar: (correspondência, estado) => {
+      if (correspondência[0].endsWith("${")) {
+        estado.aguardando_segmento_do_modelo = true;
+        estado.profundidade_do_interpolação = 0;
+      } else {
+        estado.aguardando_segmento_do_modelo = false;
+      }
+    },
+  },
+  número: regra(/[0-9]+/g),
+  identificador: regra(/[\p{L}_][\p{L}\p{N}_]*/gu),
+  operador: regra(/=>|>=|<=|==|!=|&&|\|\||\||[+*/><!-]/g),
+  pontuação: regra(
+    /\.\.\.|[\[\]{}();:#$=]/g,
+    (correspondência, estado) => {
+      if (correspondência[0] === "{") estado.profundidade_do_interpolação++;
+      if (correspondência[0] === "}"
+        && estado.profundidade_do_interpolação > 0) {
+        estado.profundidade_do_interpolação--;
+      }
+    },
+  ),
+};
 
 export const código_para_símbolos = entrada => {
   const tokens = [];
   let posição = 0;
   let linha = 1;
+  const estado = {
+    aguardando_segmento_do_modelo: false,
+    profundidade_do_interpolação: 0,
+  };
 
   while (posição < entrada.length) {
     let correspondência;
     let regra_encontrada;
 
     for (const [tipo, regra] of Object.entries(regras)) {
-      const regex = new RegExp(`^(?:${regra.source})`, regra.flags.replace(/[gy]/g, ""));
-      correspondência = regex.exec(entrada.slice(posição));
+      correspondência = regra.encontrar({ entrada, posição, estado });
       if (correspondência) {
         regra_encontrada = tipo;
         break;
@@ -37,7 +75,8 @@ export const código_para_símbolos = entrada => {
         linha,
       });
     }
-    linha += (correspondência[0].match(/\n/g) ?? []).length;
+    regras[regra_encontrada].ao_encontrar?.(correspondência, estado);
+    linha += (correspondência[0].match(/\r\n|[\r\n]/g) ?? []).length;
     posição = fim;
   }
 
