@@ -101,13 +101,13 @@ export default [
     `),
     árvore: {
       erro: "\"!\" | \"(\" | \"[\" | \"{\" | \"#\" | identificador | modelo_texto | número | texto",
-      posição: 8,
+      posição: 18,
     },
   }),
   ...teste({
     entrada: bloco(`
       a = 11
     `),
-    árvore: { erro: "fim da entrada", posição: 1 },
+    árvore: { erro: "fim da entrada", posição: 2 },
   }),
 ]

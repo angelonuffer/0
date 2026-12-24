@@ -242,4 +242,11 @@ export default [
         "!" | "(" | "[" | "{" | "#" | "$" | identificador | modelo_texto | número | texto
     `)
   }),
+  ...teste({
+    entrada: "  +",
+    árvore: {
+      erro: "\"!\" | \"(\" | \"[\" | \"{\" | \"#\" | \"$\" | identificador | modelo_texto | número | texto",
+      posição: 2,
+    },
+  }),
 ]

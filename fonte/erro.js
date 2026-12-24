@@ -1,5 +1,5 @@
 export const formatar_erro = ({ erro, posição, entrada, tokens, arquivo = "testar.js" }) => {
-  const posição_na_entrada = tokens[posição]?.início ?? entrada.length
+  const posição_na_entrada = Math.min(Math.max(posição, 0), entrada.length)
   const antes = entrada.slice(0, posição_na_entrada)
   const linhas_anteriores = antes.split(/\r\n|\n|\r/)
   const número_linha = linhas_anteriores.length

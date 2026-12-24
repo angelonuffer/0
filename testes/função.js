@@ -103,7 +103,7 @@ export default [
     `),
     árvore: {
       erro: "\"!\" | \"(\" | \"[\" | \"{\" | \"#\" | identificador | modelo_texto | número | texto",
-      posição: 3,
+      posição: 9,
     },
   }),
   ...teste({
