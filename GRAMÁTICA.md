@@ -13,7 +13,7 @@ A análise léxica reconhece os seguintes tipos:
 | `modelo_texto` | `` `abc` ``, `` `Olá ${nome}` `` |
 | `identificador` | `x`, `lista_1`, `_interno` |
 | `operador` | `=>`, `>=`, `<=`, `==`, `!=`, `&&`, `\|\|`, `\|`, `+`, `*`, `/`, `>`, `<`, `!`, `-` |
-| `pontuação` | `...`, `[`, `]`, `{`, `}`, `(`, `)`, `;`, `:`, `#`, `$`, `=`, `\|` |
+| `pontuação` | `...`, `[`, `]`, `{`, `}`, `(`, `)`, `;`, `:`, `#`, `$`, `=`, `@`, `\|` |
 
 Os símbolos são reconhecidos antes de identificadores e números conforme a ordem das regras léxicas. Espaços em branco e comentários não geram tokens.
 
