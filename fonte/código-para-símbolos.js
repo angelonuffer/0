@@ -53,6 +53,14 @@ export const código_para_símbolos = entrada => {
   };
 
   while (posição < entrada.length) {
+    if (entrada[posição] === '"' && !entrada.slice(posição + 1).includes('"')) {
+      throw new Error(`Erro léxico na posição ${entrada.length}`);
+    }
+    if (entrada[posição] === "`"
+      && !entrada.slice(posição + 1).includes("`")) {
+      throw new Error(`Erro léxico na posição ${entrada.length}`);
+    }
+
     let correspondência;
     let regra_encontrada;
 

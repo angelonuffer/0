@@ -17,7 +17,7 @@ export const bloco = texto => {
 }
 
 export const teste = opções => {
-  const chaves_permitidas = ["entrada", "símbolos", "árvore", "valor", "js", "erro", "arquivo"]
+  const chaves_permitidas = ["entrada", "símbolos", "árvore", "valor", "js", "erro", "erro_léxico", "arquivo"]
   const chaves = opções && typeof opções === "object" ? Object.keys(opções) : []
   const ausentes = ["entrada"].filter(chave => !chaves.includes(chave))
   const extras = chaves.filter(chave => !chaves_permitidas.includes(chave))
@@ -41,6 +41,7 @@ export const teste = opções => {
     valor = undefined,
     js = undefined,
     erro = undefined,
+    erro_léxico = undefined,
     arquivo,
   } = opções
   return [
@@ -69,6 +70,18 @@ export const teste = opções => {
       },
       argumento: entrada,
       retorno_esperado: erro,
+    }] : []),
+    ...(erro_léxico !== undefined ? [{
+      função: entrada => {
+        try {
+          código_para_símbolos(entrada)
+        } catch (erro) {
+          return erro.message
+        }
+        return undefined
+      },
+      argumento: entrada,
+      retorno_esperado: erro_léxico,
     }] : []),
     ...(valor !== undefined ? [{
       função: entrada => {
