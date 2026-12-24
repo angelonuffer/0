@@ -32,7 +32,7 @@ const regras = {
   identificador: regra(/[\p{L}_][\p{L}\p{N}_]*/gu),
   operador: regra(/=>|>=|<=|==|!=|&&|\|\||\||[+*/><!-]/g),
   pontuação: regra(
-    /\.\.\.|[\[\]{}();:#$=]/g,
+    /\.\.\.|[\[\]{}();:#$=@]/g,
     (correspondência, estado) => {
       if (correspondência[0] === "{") estado.profundidade_do_interpolação++;
       if (correspondência[0] === "}"

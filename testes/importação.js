@@ -6,6 +6,7 @@ const arquivo = fileURLToPath(import.meta.url)
 export default [
   ...teste({
     entrada: bloco(`
+      $ biblioteca = @"biblioteca"
       biblioteca 4
     `),
     valor: 5,
@@ -13,7 +14,7 @@ export default [
   }),
   ...teste({
     entrada: bloco(`
-      $ incremento = biblioteca
+      $ incremento = @ "biblioteca"
       incremento 6
     `),
     valor: 7,

@@ -1,5 +1,7 @@
 const é_constante = valor => typeof valor === "number" || typeof valor === "boolean"
 
+export const símbolo_do_carregador = Symbol("carregador de módulo")
+
 const valor_literal = (árvore, ambiente) => {
   if (árvore.texto !== undefined) return árvore.texto.slice(1, -1)
   if (Array.isArray(árvore.modelo_texto)) {
@@ -21,6 +23,12 @@ const valor_literal = (árvore, ambiente) => {
 const transformar = (árvore, ambiente = new Map()) => {
   if (Array.isArray(árvore)) return árvore.map(item => transformar(item, ambiente))
   if (árvore === null || typeof árvore !== "object") return árvore
+
+  if (árvore.módulo !== undefined) {
+    const texto = árvore.módulo.slice(1, -1)
+    const carregar = ambiente.get(símbolo_do_carregador)
+    return carregar ? carregar(texto) : árvore
+  }
 
   if (árvore.identificador !== undefined) {
     const associação = ambiente.get(árvore.identificador)

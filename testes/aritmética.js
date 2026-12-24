@@ -161,13 +161,13 @@ export default [
     símbolos: [
       { operador: '+' },
     ],
-    árvore: { erro: "\"!\" | \"(\" | \"[\" | \"{\" | \"#\" | \"$\" | identificador | modelo_texto | número | texto", posição: 0 },
+    árvore: { erro: "\"!\" | \"(\" | \"[\" | \"{\" | \"@\" | \"#\" | \"$\" | identificador | modelo_texto | número | texto", posição: 0 },
     erro: bloco(`
       testar.js
       1: +
          ^ 1
       Erro de sintaxe. Esperava:
-        "!" | "(" | "[" | "{" | "#" | "$" | identificador | modelo_texto | número | texto
+        "!" | "(" | "[" | "{" | "@" | "#" | "$" | identificador | modelo_texto | número | texto
     `)
   }),
   ...teste({
@@ -179,7 +179,7 @@ export default [
       1: 1 +
             ^ 4
       Erro de sintaxe. Esperava:
-        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+        "!" | "(" | "[" | "{" | "@" | "#" | identificador | modelo_texto | número | texto
     `)
   }),
   ...teste({
@@ -239,13 +239,13 @@ export default [
       1: * 2
          ^ 1
       Erro de sintaxe. Esperava:
-        "!" | "(" | "[" | "{" | "#" | "$" | identificador | modelo_texto | número | texto
+        "!" | "(" | "[" | "{" | "@" | "#" | "$" | identificador | modelo_texto | número | texto
     `)
   }),
   ...teste({
     entrada: "  +",
     árvore: {
-      erro: "\"!\" | \"(\" | \"[\" | \"{\" | \"#\" | \"$\" | identificador | modelo_texto | número | texto",
+      erro: "\"!\" | \"(\" | \"[\" | \"{\" | \"@\" | \"#\" | \"$\" | identificador | modelo_texto | número | texto",
       posição: 2,
     },
   }),
@@ -256,7 +256,7 @@ export default [
       1: 1 &&
              ^ 5
       Erro de sintaxe. Esperava:
-        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+        "!" | "(" | "[" | "{" | "@" | "#" | identificador | modelo_texto | número | texto
     `),
   }),
   ...teste({
@@ -266,7 +266,7 @@ export default [
       1: 1 ||
              ^ 5
       Erro de sintaxe. Esperava:
-        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+        "!" | "(" | "[" | "{" | "@" | "#" | identificador | modelo_texto | número | texto
     `),
   }),
   ...teste({
@@ -276,7 +276,7 @@ export default [
       1: !
           ^ 2
       Erro de sintaxe. Esperava:
-        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+        "!" | "(" | "[" | "{" | "@" | "#" | identificador | modelo_texto | número | texto
     `),
   }),
 ]

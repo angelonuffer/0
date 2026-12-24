@@ -228,7 +228,7 @@ export default [
       1: [ ... ]
                ^ 7
       Erro de sintaxe. Esperava:
-        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+        "!" | "(" | "[" | "{" | "@" | "#" | identificador | modelo_texto | número | texto
     `),
   }),
 ]

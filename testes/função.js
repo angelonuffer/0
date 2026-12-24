@@ -102,7 +102,7 @@ export default [
       )
     `),
     árvore: {
-      erro: "\"!\" | \"(\" | \"[\" | \"{\" | \"#\" | identificador | modelo_texto | número | texto",
+      erro: "\"!\" | \"(\" | \"[\" | \"{\" | \"@\" | \"#\" | identificador | modelo_texto | número | texto",
       posição: 9,
     },
   }),
@@ -182,7 +182,7 @@ export default [
       1: x =>
              ^ 5
       Erro de sintaxe. Esperava:
-        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+        "!" | "(" | "[" | "{" | "@" | "#" | identificador | modelo_texto | número | texto
     `),
   }),
   ...teste({
@@ -195,7 +195,7 @@ export default [
       2:   | x > 0 =>
                      ^ 13
       Erro de sintaxe. Esperava:
-        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+        "!" | "(" | "[" | "{" | "@" | "#" | identificador | modelo_texto | número | texto
     `),
   }),
   ...teste({

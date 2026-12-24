@@ -344,25 +344,22 @@ Comparações, negações e resultados booleanos são representados por `1` ou `
 
 Um bloco cujo último elemento é uma associação não produz um valor. A ausência de `return` também pode resultar em `undefined` em conversões internas para JavaScript.
 
-## 9. Identificadores, módulos e carregamento
+## 9. Módulos e carregamento
 
-Arquivos com extensão `.0` podem ser usados como módulos pelo nome do arquivo.
-
-Por exemplo, um arquivo `incrementar.0` pode ser referenciado assim:
+Um módulo é carregado pelo operador `@` seguido de um texto. O texto identifica o arquivo relativo ao módulo atual:
 
 ```0
-incrementar 4
+@ "biblioteca"
 ```
 
-Somente arquivos `.0` válidos no diretório do módulo atual são adicionados ao ambiente. O nome do módulo deve obedecer às mesmas regras de identificador.
-
-Um módulo não é importado apenas porque existe no diretório: seu arquivo é carregado e avaliado somente quando o identificador correspondente é utilizado.
-
-O identificador do módulo pode ser associado a outro nome:
+Pode haver espaço entre `@` e o texto:
 
 ```0
+$ biblioteca = @ "biblioteca"
 $ incremento = biblioteca
 incremento 6
 ```
 
-A resolução procura o identificador em primeiro lugar no ambiente local, depois no ambiente do módulo atual.
+Arquivos importados devem usar a extensão `.0`. Uma expressão sem extensão é resolvida acrescentando `.0`.
+
+Não existe declaração de exportação. Um módulo exporta sempre o valor produzido pela última expressão do arquivo.

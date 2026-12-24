@@ -1,8 +1,8 @@
-import { readdirSync, readFileSync } from "node:fs"
-import { basename, dirname, extname, resolve } from "node:path"
+import { readFileSync } from "node:fs"
+import { dirname, extname, resolve, isAbsolute } from "node:path"
 import { código_para_símbolos } from "./código-para-símbolos.js"
 import { símbolos_para_árvore } from "./símbolos-para-árvore.js"
-import { árvore_para_valor } from "./árvore-para-valor.js"
+import { árvore_para_valor, símbolo_do_carregador } from "./árvore-para-valor.js"
 import { formatar_erro } from "./erro.js"
 
 const analisar = (código, arquivo) => {
@@ -16,28 +16,17 @@ const analisar = (código, arquivo) => {
   return sintaxe.valor
 }
 
-const criar_ambiente = arquivo => {
-  const caminho = resolve(arquivo)
-  const diretório = dirname(caminho)
-  const ambiente = new Map()
-
-  for (const entrada of readdirSync(diretório, { withFileTypes: true })) {
-    if (!entrada.isFile() || extname(entrada.name) !== ".0") continue
-    const nome = basename(entrada.name, ".0")
-    if (!/^[a-zA-Z_][a-zA-Z_0-9]*$/.test(nome)) continue
-
-    const caminho_do_módulo = resolve(diretório, entrada.name)
-    if (caminho_do_módulo === caminho) continue
-
-    ambiente.set(nome, {
-      avaliando: false,
-      avaliada: false,
-      avaliar: () => executar_arquivo(caminho_do_módulo),
-    })
-  }
-
-  return ambiente
-}
+const criar_ambiente = arquivo =>
+  new Map([
+    [símbolo_do_carregador, caminho => {
+      const atual = arquivo === undefined ? undefined : resolve(arquivo)
+      const relativo = atual === undefined
+        ? caminho
+        : isAbsolute(caminho) ? caminho : resolve(dirname(atual), caminho)
+      const módulo = extname(relativo) === "" ? `${relativo}.0` : relativo
+      return executar_arquivo(módulo)
+    }],
+  ])
 
 export const avaliar = (código, arquivo) => {
   const árvore = analisar(código, arquivo)

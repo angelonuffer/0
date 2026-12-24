@@ -29,16 +29,22 @@ const agrupamento = estado => mapear(
   ([, árvore]) => ({ ...árvore, agrupado: true }),
 )(estado)
 
-const prefixo = encadeamento(
-  alternativa(símbolo("!"), símbolo("#")),
-  operador => mapear(
-    unário,
-    direita => ({
-      operação: {
-        operador: operador.operador ?? operador.pontuação,
-        direita,
-      },
-    }),
+const prefixo = alternativa(
+  mapear(
+    sequência(símbolo("@"), tipo("texto")),
+    ([, texto]) => ({ módulo: texto.texto }),
+  ),
+  encadeamento(
+    alternativa(símbolo("!"), símbolo("#")),
+    operador => mapear(
+      unário,
+      direita => ({
+        operação: {
+          operador: operador.operador ?? operador.pontuação,
+          direita,
+        },
+      }),
+    ),
   ),
 )
 

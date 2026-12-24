@@ -200,7 +200,7 @@ export default [
       1: { nome: }
                  ^ 9
       Erro de sintaxe. Esperava:
-        "!" | "(" | "[" | "{" | "#" | identificador | modelo_texto | número | texto
+        "!" | "(" | "[" | "{" | "@" | "#" | identificador | modelo_texto | número | texto
     `),
   }),
   ...teste({
