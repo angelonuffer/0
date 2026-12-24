@@ -11,6 +11,7 @@ import função from "./testes/função.js"
 import importação from "./testes/importação.js"
 import vite from "./testes/vite.js"
 import léxico from "./testes/léxico.js"
+import simplificação from "./testes/simplificação.js"
 
 const resultado = testar([
   ...aritmética,
@@ -25,6 +26,7 @@ const resultado = testar([
   ...importação,
   ...vite,
   ...léxico,
+  ...simplificação,
 ])
 
 process.stdout.write(resultado.saída + "\n")
