@@ -98,19 +98,13 @@ const lista = mapear(
   sequência(
     símbolo("["),
     opcional(
-      sequência(
-        elemento_da_lista,
-        repetição(tente(sequência(símbolo(";"), elemento_da_lista))),
-        opcional(símbolo(";"), undefined),
-      ),
-      undefined,
+      repetição(elemento_da_lista, símbolo(";")),
+      [],
     ),
     símbolo("]"),
   ),
   ([, elementos]) => ({
-    lista: elementos
-      ? [elementos[0], ...elementos[1].map(([, elemento]) => elemento)]
-      : [],
+    lista: elementos,
   }),
 )
 
@@ -136,25 +130,18 @@ const objeto = mapear(
   sequência(
     símbolo("{"),
     opcional(
-      sequência(
-        membro_do_objeto,
-        repetição(tente(sequência(símbolo(";"), membro_do_objeto))),
-        opcional(símbolo(";"), undefined),
-      ),
-      undefined,
+      repetição(membro_do_objeto, símbolo(";")),
+      [],
     ),
     símbolo("}"),
   ),
   ([, membros]) => {
-    const lista_de_membros = membros
-      ? [membros[0], ...membros[1].map(([, membro]) => membro)]
-      : []
     return {
       objeto: Object.fromEntries(
-        lista_de_membros.filter(membro => !membro.espalhamento).map(membro => membro),
+        membros.filter(membro => !membro.espalhamento).map(membro => membro),
       ),
-      ...(lista_de_membros.some(membro => membro.espalhamento !== undefined)
-        ? { membros: lista_de_membros }
+      ...(membros.some(membro => membro.espalhamento !== undefined)
+        ? { membros }
         : {}),
     }
   },

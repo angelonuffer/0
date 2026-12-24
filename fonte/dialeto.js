@@ -184,22 +184,54 @@ export const localizar = (analisador, tipo) => ({ entrada, posição }) => {
   }
 }
 
-export const repetição = analisador => ({ entrada, posição }) => {
+export const repetição = (analisador, separador) => ({ entrada, posição }) => {
+  const tokenizada = entrada_tokenizada(entrada)
   const resultado_1 = analisador({ entrada, posição })
   if (resultado_1.erro) {
     if (resultado_1.posição > posição) return resultado_1
     return {
-      valor: entrada_tokenizada(entrada) ? [] : "",
+      valor: tokenizada ? [] : "",
       posição,
     }
   }
-  const resultado_2 = repetição(analisador)({ entrada, posição: resultado_1.posição })
-  return {
-    valor: entrada_tokenizada(entrada)
-      ? [resultado_1.valor, ...(Array.isArray(resultado_2.valor) ? resultado_2.valor : [resultado_2.valor])]
-      : resultado_1.valor + resultado_2.valor,
-    posição: resultado_2.posição,
+
+  let valor = tokenizada ? [resultado_1.valor] : resultado_1.valor
+  let posição_atual = resultado_1.posição
+
+  while (true) {
+    if (separador) {
+      const resultado_separador = separador({ entrada, posição: posição_atual })
+      if (resultado_separador.erro) {
+        if (resultado_separador.posição > posição_atual) return resultado_separador
+        break
+      }
+
+      const resultado_item = analisador({ entrada, posição: resultado_separador.posição })
+      if (resultado_item.erro) {
+        if (resultado_item.posição > resultado_separador.posição) return resultado_item
+        posição_atual = resultado_separador.posição
+        break
+      }
+
+      if (tokenizada) valor = [...valor, resultado_item.valor]
+      else valor += resultado_item.valor
+      posição_atual = resultado_item.posição
+    } else {
+      const resultado_item = analisador({ entrada, posição: posição_atual })
+      if (resultado_item.erro) {
+        if (resultado_item.posição > posição_atual) return resultado_item
+        break
+      }
+
+      if (tokenizada) valor = [...valor, resultado_item.valor]
+      else valor += resultado_item.valor
+      posição_atual = resultado_item.posição
+    }
+
+    if (posição_atual <= posição) break
   }
+
+  return { valor, posição: posição_atual }
 }
 
 export const direita = (esquerda, direita) => ({ entrada, posição }) => {
