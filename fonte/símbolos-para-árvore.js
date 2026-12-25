@@ -223,15 +223,24 @@ const elemento_do_corpo_da_função = alternativa(
   expressão_diferida,
 )
 
-const bloco_do_corpo_da_função = mapear(
-  sequência(
+const bloco_do_corpo_da_função = ({ entrada, posição }) => {
+  const resultado = sequência(
     elemento_do_corpo_da_função,
     repetição(elemento_do_corpo_da_função),
-  ),
-  ([primeira, demais]) => ({
-    bloco: [primeira, ...demais],
-  }),
-)
+  )({ entrada, posição })
+  if (resultado.erro) return resultado
+
+  const [primeira, demais] = resultado.valor
+  const elementos = [primeira, ...demais]
+  const última = elementos.at(-1)
+  if (última.associação !== undefined || última.guarda !== undefined) {
+    return { erro: "expressão final", posição: resultado.posição }
+  }
+  return {
+    valor: { bloco: elementos },
+    posição: resultado.posição,
+  }
+}
 
 const corpo_da_função = estado => {
   const próximo = estado.entrada[estado.posição]
@@ -259,14 +268,30 @@ expressão = prever(
 
 const elemento_do_bloco = alternativa(associação, expressão)
 
-const bloco = mapear(
-  sequência(elemento_do_bloco, repetição(elemento_do_bloco)),
-  ([primeira, demais]) => demais.length === 0
-    && primeira.texto === undefined
-    && primeira.modelo_texto === undefined
-    ? primeira
-    : { bloco: [primeira, ...demais] },
-)
+const bloco = ({ entrada, posição }) => {
+  const resultado = sequência(
+    elemento_do_bloco,
+    repetição(elemento_do_bloco),
+  )({ entrada, posição })
+  if (resultado.erro) return resultado
+
+  const [primeira, demais] = resultado.valor
+  const elementos = [primeira, ...demais]
+  const última = elementos.at(-1)
+  if (elementos.length > 1 || primeira.associação !== undefined) {
+    if (última.associação !== undefined || última.guarda !== undefined) {
+      return { erro: "expressão final", posição: resultado.posição }
+    }
+  }
+  return {
+    valor: elementos.length === 1
+      && primeira.texto === undefined
+      && primeira.modelo_texto === undefined
+      ? primeira
+      : { bloco: elementos },
+    posição: resultado.posição,
+  }
+}
 
 const analisar_símbolos = esquerda(
   bloco,

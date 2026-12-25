@@ -350,10 +350,6 @@ Não existe um literal booleano dedicado na gramática principal. Números difer
 
 Comparações, negações e resultados booleanos são representados por `1` ou `0`.
 
-### Valor indefinido
-
-Um bloco cujo último elemento é uma associação não produz um valor. A ausência de `return` também pode resultar em `undefined` em conversões internas para JavaScript.
-
 ## 9. Módulos e carregamento
 
 Um módulo é carregado pelo operador `@` seguido de um texto. O texto identifica o arquivo relativo ao módulo atual:

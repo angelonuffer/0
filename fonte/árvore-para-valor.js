@@ -116,8 +116,13 @@ const transformar = (árvore, ambiente = new Map()) => {
     }
 
     const guardas = árvore.bloco.filter(instrução => instrução.guarda !== undefined)
+    const última = árvore.bloco.at(-1)
+    if (árvore.bloco.length === 0
+      || última?.associação !== undefined
+      || última?.guarda !== undefined) {
+      throw new Error("O bloco não possui uma expressão final")
+    }
     if (guardas.length > 0) {
-      const última = árvore.bloco.at(-1)
       const alternativa = última?.guarda
         ? undefined
         : última?.associação
@@ -151,7 +156,6 @@ const transformar = (árvore, ambiente = new Map()) => {
       return alternativa ? transformar(alternativa, escopo) : undefined
     }
 
-    const última = árvore.bloco.at(-1)
     return última?.associação ? undefined : transformar(última, escopo)
   }
 

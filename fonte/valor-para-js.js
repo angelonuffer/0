@@ -48,8 +48,13 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false)
   }
 
   if (árvore?.bloco) {
+    const última = árvore.bloco.at(-1)
+    if (árvore.bloco.length === 0
+      || última?.associação !== undefined
+      || última?.guarda !== undefined) {
+      throw new Error("O bloco não possui uma expressão final")
+    }
     if (corpo_de_função && árvore.bloco.some(instrução => instrução.guarda !== undefined)) {
-      const última = árvore.bloco.at(-1)
       const alternativa = última?.guarda || última?.associação
         ? "undefined"
         : converter(última, false)

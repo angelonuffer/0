@@ -140,4 +140,14 @@ export default [
         identificador
     `),
   }),
+  ...teste({
+    entrada: "$ x = 1",
+    erro: bloco(`
+      testar.js
+      1: $ x = 1
+                ^ 8
+      Erro de sintaxe. Esperava:
+        expressão final
+    `),
+  }),
 ]
