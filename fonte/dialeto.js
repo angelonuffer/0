@@ -95,15 +95,6 @@ export const símbolo = texto => ({ entrada, posição }) => {
   return { erro: `"${texto.replace(/"/g, '\\"')}"`, posição }
 }
 
-export const faixa = (de, até) => ({ entrada, posição }) => {
-  const valor = valor_do_item(entrada, posição)
-  if (typeof valor === "string" && valor.length === 1 && valor >= de && valor <= até) return {
-    valor: entrada_tokenizada(entrada) ? entrada[posição] : valor,
-    posição: posição + 1,
-  }
-  return { erro: `/[${de}-${até}]/`, posição }
-}
-
 export const lista = (analisador) => ({ entrada, posição }) => {
   const resultado_1 = analisador({ entrada, posição })
   if (resultado_1.posição <= posição) return {
@@ -140,16 +131,6 @@ export const tente = analisador => ({ entrada, posição }) => {
   }
 }
 
-export const inverso = analisador => ({ entrada, posição }) => {
-  if (posição >= entrada.length) return { erro: "/./", posição }
-  const resultado = analisador({ entrada, posição })
-  if (resultado.erro) return {
-    valor: entrada[posição],
-    posição: posição + 1,
-  }
-  return { erro: `! "${valor_do_item(entrada, posição)}"`, posição }
-}
-
 export const encadeamento = (analisador, continuação) => ({ entrada, posição }) => {
   const resultado_1 = analisador({ entrada, posição })
   if (resultado_1.erro) return resultado_1
@@ -162,25 +143,6 @@ export const mapear = (analisador, transformação) => ({ entrada, posição }) 
   return {
     ...resultado,
     valor: transformação(resultado.valor),
-  }
-}
-
-export const localizar = (analisador, tipo) => ({ entrada, posição }) => {
-  const resultado = analisador({ entrada, posição })
-  if (resultado.erro) return resultado
-  const tokenizada = entrada_tokenizada(entrada)
-  const primeiro = tokenizada ? entrada[posição] : undefined
-  const último = tokenizada ? entrada[resultado.posição - 1] : undefined
-  return {
-    valor: {
-      valor: tokenizada && resultado.valor?.valor !== undefined
-        ? resultado.valor.valor
-        : resultado.valor,
-      início: primeiro?.início ?? posição,
-      fim: último?.fim ?? resultado.posição,
-      tipo,
-    },
-    posição: resultado.posição,
   }
 }
 
