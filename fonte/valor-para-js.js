@@ -1,5 +1,22 @@
 const operadores_booleanos = new Set(["!", ">", ">=", "<", "<=", "==", "!=", "===", "!=="])
 
+const identificador_js = nome => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(nome)
+
+const padrão_para_js = padrão => {
+  if (typeof padrão === "string") return padrão
+  if (padrão?.objeto === undefined) return "undefined"
+  const propriedades = Object.entries(padrão.objeto).map(([chave, valor]) => {
+    const alias = padrão_para_js(valor)
+    if (typeof valor === "string" && valor === chave) {
+      return identificador_js(chave)
+        ? chave
+        : `${JSON.stringify(chave)}:${chave}`
+    }
+    return `${identificador_js(chave) ? chave : JSON.stringify(chave)}:${alias}`
+  })
+  return `{${propriedades.join(",")}}`
+}
+
 const converter = (árvore, topo, corpo_de_função = false, condição = false) => {
   if (Array.isArray(árvore)) return `[${árvore.map(item => converter(item, false)).join(",")}]`
   if (typeof árvore === "string") return JSON.stringify(árvore)
@@ -18,7 +35,8 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false)
   if (árvore?.função !== undefined) {
     const { parâmetro, corpo } = árvore.função
     const tem_guardas = corpo?.bloco?.some(instrução => instrução.guarda !== undefined)
-    return `(${parâmetro})=>${converter(corpo, false, tem_guardas)}`
+    const padrão = padrão_para_js(parâmetro)
+    return `(${padrão})=>${converter(corpo, false, tem_guardas)}`
   }
 
   if (árvore?.objeto !== undefined) {

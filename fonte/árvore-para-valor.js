@@ -2,6 +2,33 @@ const é_constante = valor => typeof valor === "number" || typeof valor === "boo
 
 export const símbolo_do_carregador = Symbol("carregador de módulo")
 
+const nomes_do_parâmetro = padrão => {
+  if (typeof padrão === "string") return [padrão]
+  if (padrão?.objeto !== undefined) {
+    return Object.values(padrão.objeto).flatMap(nomes_do_parâmetro)
+  }
+  return []
+}
+
+const criar_escopo_do_parâmetro = (padrão, argumento, escopo) => {
+  if (typeof padrão === "string") {
+    escopo.set(padrão, {
+      avaliada: true,
+      valor: argumento,
+    })
+    return
+  }
+  if (padrão?.objeto !== undefined && argumento?.objeto !== undefined) {
+    for (const [chave, padrão_da_chave] of Object.entries(padrão.objeto)) {
+      criar_escopo_do_parâmetro(
+        padrão_da_chave,
+        argumento.objeto[chave],
+        escopo,
+      )
+    }
+  }
+}
+
 const valor_literal = (árvore, ambiente) => {
   if (árvore.texto !== undefined) return árvore.texto.slice(1, -1)
   if (Array.isArray(árvore.modelo_texto)) {
@@ -48,7 +75,9 @@ const transformar = (árvore, ambiente = new Map()) => {
 
   if (árvore.função !== undefined) {
     const ambiente_da_função = new Map(ambiente)
-    ambiente_da_função.delete(árvore.função.parâmetro)
+    for (const nome of nomes_do_parâmetro(árvore.função.parâmetro)) {
+      ambiente_da_função.delete(nome)
+    }
     return {
       função: {
         ...árvore.função,
@@ -164,10 +193,7 @@ const transformar = (árvore, ambiente = new Map()) => {
     const argumento = transformar(árvore.aplicação.argumento, ambiente)
     if (função?.função?.parâmetro !== undefined) {
       const escopo = new Map(função.função.ambiente)
-      escopo.set(função.função.parâmetro, {
-        avaliada: true,
-        valor: argumento,
-      })
+      criar_escopo_do_parâmetro(função.função.parâmetro, argumento, escopo)
       return transformar(função.função.corpo, escopo)
     }
     if (função?.objeto !== undefined && typeof argumento === "string") {
@@ -289,9 +315,6 @@ export const aplicar_função = (função, argumento) => {
   }
 
   const escopo = new Map(função.função.ambiente)
-  escopo.set(função.função.parâmetro, {
-    avaliada: true,
-    valor: argumento,
-  })
+  criar_escopo_do_parâmetro(função.função.parâmetro, argumento, escopo)
   return transformar(função.função.corpo, escopo)
 }

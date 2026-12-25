@@ -257,6 +257,19 @@ Uma função possui um único parâmetro, seguido por `=>`:
 x => x + 1
 ```
 
+O parâmetro pode desestruturar um objeto. Os nomes indicados ficam
+disponíveis no corpo da função:
+
+```0
+{ nome ; idade } => nome
+```
+
+É possível renomear uma propriedade ou desestruturar objetos aninhados:
+
+```0
+{ nome: apelido ; perfil: { ativo } } => apelido
+```
+
 O corpo pode ser uma expressão simples:
 
 ```0

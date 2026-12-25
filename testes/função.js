@@ -3,6 +3,24 @@ import { bloco, teste } from "./comum.js"
 export default [
   ...teste({
     entrada: bloco(`
+      ({ nome } => nome) { nome: "Alice" }
+    `),
+    valor: "Alice",
+  }),
+  ...teste({
+    entrada: bloco(`
+      ({ nome: apelido ; idade } => apelido) { nome: "Alice" ; idade: 42 }
+    `),
+    valor: "Alice",
+  }),
+  ...teste({
+    entrada: bloco(`
+      ({ perfil: { ativo } } => ativo) { perfil: { ativo: 1 } }
+    `),
+    valor: 1,
+  }),
+  ...teste({
+    entrada: bloco(`
       $ dobrar = x => x * 2
       3 |> dobrar
     `),

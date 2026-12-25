@@ -3,6 +3,7 @@ import { alternativa, encadeamento, esquerda, fim, mapear, opcional, prever, rep
 let expressão
 let unário
 let átomo
+let parâmetro_da_função
 
 const expressão_diferida = estado => expressão(estado)
 
@@ -287,19 +288,65 @@ const corpo_da_função = estado => {
     : expressão_diferida(estado)
 }
 
+const nome_da_chave = chave =>
+  chave.identificador !== undefined
+    ? chave.identificador
+    : chave.texto.slice(1, -1)
+
+const chave_do_objeto = alternativa(
+  tipo("identificador"),
+  tipo("texto"),
+)
+
+const parâmetro_da_função_diferido = estado => parâmetro_da_função(estado)
+
+const membro_do_parâmetro = encadeamento(
+  chave_do_objeto,
+  chave => mapear(
+    opcional(
+      sequência(símbolo(":"), parâmetro_da_função_diferido),
+      undefined,
+    ),
+    resultado => {
+      const nome = nome_da_chave(chave)
+      return [
+        nome,
+        resultado === undefined ? nome : resultado[1],
+      ]
+    },
+  ),
+)
+
+parâmetro_da_função = alternativa(
+  mapear(
+    tipo("identificador"),
+    identificador => identificador.identificador,
+  ),
+  mapear(
+    sequência(
+      símbolo("{"),
+      repetição(membro_do_parâmetro, símbolo(";")),
+      símbolo("}"),
+    ),
+    ([, membros]) => ({
+      objeto: Object.fromEntries(membros),
+    }),
+  ),
+)
+
 const função = mapear(
   sequência(
-    tipo("identificador"),
+    parâmetro_da_função,
     símbolo("=>"),
     corpo_da_função,
   ),
   ([parâmetro, , corpo]) => ({
-    função: { parâmetro: parâmetro.identificador, corpo },
+    função: { parâmetro, corpo },
   }),
 )
 
 expressão = prever(
-  estado => !sequência(tipo("identificador"), símbolo("=>"))(estado).erro,
+  estado => !sequência(parâmetro_da_função, símbolo("=>"))(estado).erro,
   função,
   pipeline,
 )
