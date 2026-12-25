@@ -1,4 +1,4 @@
-import { ordenar } from "./lista.js"
+const ordenar = lista => lista.sort((a, b) => a.localeCompare(b))
 
 const item = ({ entrada, posição }) => ({
   valor: entrada[posição],
