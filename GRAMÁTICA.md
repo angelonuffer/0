@@ -205,6 +205,16 @@ $ texto = "abcdef"
 texto 2
 ```
 
+O mesmo argumento pode ser uma fatia no formato `início:fim`.
+Os limites são opcionais e o fim não é incluído:
+
+```0
+$ lista = [ 10 ; 20 ; 30 ; 40 ]
+lista 1:
+lista :3
+lista 1:3
+```
+
 Objetos podem ser indexados por uma chave textual:
 
 ```0

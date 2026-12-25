@@ -173,6 +173,11 @@ const transformar = (árvore, ambiente = new Map()) => {
     if (função?.objeto !== undefined && typeof argumento === "string") {
       return função.objeto[argumento]
     }
+    if ((typeof função === "string" || Array.isArray(função))
+      && argumento?.fatia !== undefined) {
+      const { início = 0, fim } = argumento.fatia
+      return função.slice(início, fim)
+    }
     if ((typeof função === "string" || Array.isArray(função)) && typeof argumento === "number") {
       return função[argumento]
     }

@@ -140,6 +140,40 @@ export default [
   }),
   ...teste({
     entrada: bloco(`
+      $ lista = [ 10 ; 20 ; 30 ; 40 ]
+      lista 1:
+    `),
+    árvore: {
+      bloco: [
+        { associação: { identificador: 'lista', valor: { lista: [{ número: '10' }, { número: '20' }, { número: '30' }, { número: '40' }] } } },
+        { aplicação: { função: { identificador: 'lista' }, argumento: { fatia: { início: 1 } } } },
+      ],
+    },
+    js: "[20,30,40]",
+  }),
+  ...teste({
+    entrada: bloco(`
+      $ lista = [ 10 ; 20 ; 30 ; 40 ]
+      lista :3
+    `),
+    js: "[10,20,30]",
+  }),
+  ...teste({
+    entrada: bloco(`
+      $ lista = [ 10 ; 20 ; 30 ; 40 ]
+      lista 1:3
+    `),
+    js: "[20,30]",
+  }),
+  ...teste({
+    entrada: bloco(`
+      $ texto = "abcdef"
+      texto 2:5
+    `),
+    js: "\"cde\"",
+  }),
+  ...teste({
+    entrada: bloco(`
       $ lista_1 = [ 10 ; 20 ; 30 ]
       $ lista_2 = [ lista_1 2 ; 40 ]
       lista_2 0
