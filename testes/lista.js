@@ -167,6 +167,31 @@ export default [
   }),
   ...teste({
     entrada: bloco(`
+      $ lista = [ 10 ; 20 ; 30 ; 40 ]
+      $ início = 1
+      $ fim = 3
+      lista início:fim
+    `),
+    js: "[20,30]",
+  }),
+  ...teste({
+    entrada: bloco(`
+      $ lista = [ 10 ; 20 ; 30 ; 40 ]
+      $ início = 1
+      lista início:
+    `),
+    js: "[20,30,40]",
+  }),
+  ...teste({
+    entrada: bloco(`
+      $ lista = [ 10 ; 20 ; 30 ; 40 ]
+      $ fim = 3
+      lista :fim
+    `),
+    js: "[10,20,30]",
+  }),
+  ...teste({
+    entrada: bloco(`
       $ texto = "abcdef"
       texto 2:5
     `),

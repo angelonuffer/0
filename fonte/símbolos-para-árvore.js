@@ -165,36 +165,27 @@ const objeto = mapear(
 
 unário = alternativa(prefixo, átomo)
 
-const fatia = alternativa(
-  mapear(
-    sequência(
-      tipo("número"),
-      símbolo(":"),
-      opcional(tipo("número"), undefined),
-    ),
-    ([início, , fim]) => ({
-      fatia: {
-        início: Number(início.número),
-        ...(fim === undefined ? {} : { fim: Number(fim.número) }),
-      },
-    }),
+const fatia = mapear(
+  sequência(
+    opcional(unário, undefined),
+    símbolo(":"),
+    opcional(unário, undefined),
   ),
-  mapear(
-    sequência(
-      símbolo(":"),
-      opcional(tipo("número"), undefined),
-    ),
-    ([, fim]) => ({
-      fatia: fim === undefined
+  ([início, , fim]) => ({
+    fatia: {
+      ...(início === undefined
         ? {}
-        : { fim: Number(fim.número) },
-    }),
-  ),
+        : { início: início.número === undefined ? início : Number(início.número) }),
+      ...(fim === undefined
+        ? {}
+        : { fim: fim.número === undefined ? fim : Number(fim.número) }),
+    },
+  }),
 )
 
 const fatia_iniciada = alternativa(
   símbolo(":"),
-  sequência(tipo("número"), símbolo(":")),
+  sequência(unário, símbolo(":")),
 )
 
 const aplicação = encadeamento(
