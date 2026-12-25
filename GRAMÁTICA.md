@@ -215,6 +215,17 @@ lista :3
 lista 1:3
 ```
 
+Os limites podem ser expressões unárias, inclusive identificadores associados a números:
+
+```0
+$ lista = [ 10 ; 20 ; 30 ; 40 ]
+$ início = 1
+$ fim = 3
+lista início:fim
+lista início:
+lista :fim
+```
+
 Objetos podem ser indexados por uma chave textual:
 
 ```0
