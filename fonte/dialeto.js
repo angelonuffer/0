@@ -252,8 +252,11 @@ export const esquerda = (esquerda, direita) => ({ entrada, posição }) => {
   }
 }
 
-export const prever = (condição, analisador_se, analisador_senão) => ({ entrada, posição }) =>
-  (condição({ entrada, posição }) ? analisador_se : analisador_senão)({ entrada, posição })
+export const prever = (condição, analisador_se, analisador_senão) => estado => {
+  const resultado = condição(estado)
+  const satisfeita = ! resultado.erro && Boolean(resultado.valor)
+  return (satisfeita ? analisador_se : analisador_senão)(estado)
+}
 
 export const tipo = tipo => ({ entrada, posição }) => {
   const item = entrada[posição]

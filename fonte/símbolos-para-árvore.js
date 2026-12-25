@@ -57,9 +57,6 @@ const texto_seguinte = texto => texto
   .replace(/^\}/, "")
   .replace(/\$\{$|`$/, "")
 
-const inicia_interpolação = ({ entrada, posição }) =>
-  entrada[posição]?.modelo_texto?.includes("${") ?? false
-
 const modelo_texto_simples = mapear(
   tipo("modelo_texto"),
   literal => ({ modelo_texto: literal.modelo_texto }),
@@ -88,7 +85,10 @@ const modelo_texto_interpolado = mapear(
 )
 
 const modelo_texto = prever(
-  inicia_interpolação,
+  mapear(
+    tipo("modelo_texto"),
+    modelo => modelo.modelo_texto.includes("${"),
+  ),
   modelo_texto_interpolado,
   modelo_texto_simples,
 )
@@ -191,29 +191,24 @@ const fatia_iniciada = alternativa(
 
 const aplicação = encadeamento(
   unário,
-  função => ({ entrada, posição }) => {
-    const linha = entrada[posição - 1]?.linha
-    const argumento = estado => {
-      const próximo = entrada[estado.posição]
+  função => mapear(
+    repetição(estado => {
+      const linha = estado.entrada[estado.posição - 1]?.linha
+      const próximo = estado.entrada[estado.posição]
       if (próximo?.linha !== linha || próximo?.modelo_texto?.startsWith("}")) {
         return { erro: "aplicação", posição: estado.posição }
       }
       return prever(
-        estado => !fatia_iniciada(estado).erro,
+        fatia_iniciada,
         fatia,
         unário,
       )(estado)
-    }
-    const resultado = repetição(argumento)({ entrada, posição })
-    if (resultado.erro) return resultado
-    return {
-      ...resultado,
-      valor: resultado.valor.reduce(
-        (função, argumento) => ({ aplicação: { função, argumento } }),
-        função,
-      ),
-    }
-  },
+    }),
+    argumentos => argumentos.reduce(
+      (função, argumento) => ({ aplicação: { função, argumento } }),
+      função,
+    ),
+  ),
 )
 
 const produto = operações(aplicação, ["*", "/"])
@@ -346,7 +341,7 @@ const função = mapear(
 )
 
 expressão = prever(
-  estado => !sequência(parâmetro_da_função, símbolo("=>"))(estado).erro,
+  sequência(parâmetro_da_função, símbolo("=>")),
   função,
   pipeline,
 )
