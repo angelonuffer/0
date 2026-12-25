@@ -3,6 +3,34 @@ import { bloco, teste } from "./comum.js"
 export default [
   ...teste({
     entrada: bloco(`
+      $ dobrar = x => x * 2
+      3 |> dobrar
+    `),
+    símbolos: [
+      { pontuação: "$" },
+      { identificador: "dobrar" },
+      { pontuação: "=" },
+      { identificador: "x" },
+      { operador: "=>" },
+      { identificador: "x" },
+      { operador: "*" },
+      { número: "2" },
+      { número: "3" },
+      { operador: "|>" },
+      { identificador: "dobrar" },
+    ],
+    valor: 6,
+    js: "6",
+  }),
+  ...teste({
+    entrada: bloco(`
+      $ somar = x => y => x + y
+      3 |> somar 2
+    `),
+    valor: 5,
+  }),
+  ...teste({
+    entrada: bloco(`
       x => x + 1
     `),
     símbolos: [

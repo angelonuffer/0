@@ -12,7 +12,7 @@ A análise léxica reconhece os seguintes tipos:
 | `texto` | `"abc"` |
 | `modelo_texto` | `` `abc` ``, `` `Olá ${nome}` `` |
 | `identificador` | `x`, `lista_1`, `_interno` |
-| `operador` | `=>`, `>=`, `<=`, `==`, `!=`, `&&`, `\|\|`, `\|`, `+`, `*`, `/`, `>`, `<`, `!`, `-` |
+| `operador` | `=>`, `>=`, `<=`, `==`, `!=`, `&&`, `\|\|`, `\|`, `\|>`, `+`, `*`, `/`, `>`, `<`, `!`, `-` |
 | `pontuação` | `...`, `[`, `]`, `{`, `}`, `(`, `)`, `;`, `:`, `#`, `$`, `=`, `@`, `\|` |
 
 Os símbolos são reconhecidos antes de identificadores e números conforme a ordem das regras léxicas. Espaços em branco e comentários não geram tokens.
@@ -74,7 +74,7 @@ A quebra de linha participa da aplicação de funções: argumentos são aplicad
 
 ## 4. Tipos de átomo
 
-### 3.1 Números
+### 4.1 Números
 
 Os números são sequências de um ou mais dígitos:
 
@@ -86,7 +86,7 @@ Os números são sequências de um ou mais dígitos:
 
 No valor da linguagem são convertidos para números JavaScript. Entradas numéricas muito grandes podem deixar de ser representadas exatamente.
 
-### 3.2 Textos
+### 4.2 Textos
 
 Textos usam aspas duplas:
 
@@ -98,7 +98,7 @@ Textos usam aspas duplas:
 
 Aspas dentro do texto não possuem uma regra de escape especial no léxico atual.
 
-### 3.3 Modelos de texto
+### 4.3 Modelos de texto
 
 Modelos de texto usam crases:
 
@@ -116,7 +116,7 @@ $ sobrenome = "Silva"
 
 Em um modelo interpolado, os valores são convertidos em texto antes da concatenação.
 
-### 3.4 Listas
+### 4.4 Listas
 
 Uma lista usa `[` e `]` e separa seus elementos com `;`:
 
@@ -138,7 +138,7 @@ $ base = [ 10 ; 20 ]
 $ completa = [ ...base ; 30 ]
 ```
 
-### 3.5 Objetos
+### 4.5 Objetos
 
 Um objeto usa `{` e `}` e separa membros com `;`:
 
@@ -165,7 +165,7 @@ $ pessoa = { "nome": "Alice" }
 
 Membros posteriores substituem membros anteriores.
 
-### 3.6 Agrupamento
+### 4.6 Agrupamento
 
 Parênteses alteram a associação das expressões:
 
@@ -219,7 +219,27 @@ $ operações = { "incrementar": x => x + 1 }
 operações "incrementar" 4
 ```
 
-## 6. Funções
+## 6. Pipeline
+
+O operador `|>` aplica o valor à esquerda como último argumento da expressão à direita:
+
+```0
+$ dobrar = x => x * 2
+3 |> dobrar
+```
+
+O exemplo acima resulta em `dobrar 3`, que vale `6`.
+
+Quando a expressão à direita já possui argumentos, eles são aplicados antes do valor do pipeline:
+
+```0
+$ somar = x => y => x + y
+3 |> somar 2
+```
+
+Neste exemplo, `somar 2 3` vale `5`.
+
+## 7. Funções
 
 Uma função possui um único parâmetro, seguido por `=>`:
 
@@ -271,9 +291,9 @@ x =>
 
 Uma associação em um corpo pode ser usada pelas expressões seguintes e não aparece como resultado.
 
-## 7. Operadores
+## 8. Operadores
 
-### 7.1 Operadores unários
+### 8.1 Operadores unários
 
 | Operador | Uso | Significado |
 |---|---|---|
@@ -289,7 +309,7 @@ Exemplos:
 #lista
 ```
 
-### 7.2 Operadores binários
+### 8.2 Operadores binários
 
 A linguagem usa os seguintes operadores:
 
@@ -310,7 +330,7 @@ A linguagem usa os seguintes operadores:
 
 Os operadores são associados da esquerda para a direita.
 
-### 7.3 Precedência
+### 8.3 Precedência
 
 Da maior para a menor precedência:
 
@@ -342,7 +362,7 @@ A conjunção e a disjunção têm comportamento curto-circuitado:
 
 Operações não finitas não são resolvidas para números JavaScript especiais; permanecem como operações ou blocos sintáticos, conforme o contexto.
 
-## 8. Valores especiais
+## 9. Valores especiais
 
 ### Verdade e falsidade
 
@@ -350,7 +370,7 @@ Não existe um literal booleano dedicado na gramática principal. Números difer
 
 Comparações, negações e resultados booleanos são representados por `1` ou `0`.
 
-## 9. Módulos e carregamento
+## 10. Módulos e carregamento
 
 Um módulo é carregado pelo operador `@` seguido de um texto. O texto identifica o arquivo relativo ao módulo atual:
 

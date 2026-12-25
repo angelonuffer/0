@@ -60,7 +60,7 @@ const regras = {
   },
   número: regra(/[0-9]+/g),
   identificador: regra(/[\p{L}_][\p{L}\p{N}_]*/gu),
-  operador: regra(/=>|>=|<=|==|!=|&&|\|\||\||[+*/><!-]/g),
+  operador: regra(/=>|>=|<=|==|!=|&&|\|\||\|>|\||[+*/><!-]/g),
   pontuação: regra(
     /\.\.\.|[\[\]{}();:#$=@]/g,
     (correspondência, estado) => {

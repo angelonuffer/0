@@ -195,6 +195,17 @@ const igualdade = operações(comparação, ["==", "!="])
 const conjunção = operações(igualdade, ["&&"])
 const expressão_com_operadores = operações(conjunção, ["||"])
 
+const pipeline = encadeamento(
+  expressão_com_operadores,
+  esquerda => mapear(
+    repetição(sequência(alternativa(...["|>"].map(símbolo)), expressão_com_operadores)),
+    etapas => etapas.reduce(
+      (valor, [, direita]) => ({ aplicação: { função: direita, argumento: valor } }),
+      esquerda,
+    ),
+  ),
+)
+
 const guarda = mapear(
   sequência(
     símbolo("|"),
@@ -263,7 +274,7 @@ const função = mapear(
 expressão = prever(
   estado => !sequência(tipo("identificador"), símbolo("=>"))(estado).erro,
   função,
-  expressão_com_operadores,
+  pipeline,
 )
 
 const elemento_do_bloco = alternativa(associação, expressão)
