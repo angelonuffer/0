@@ -165,6 +165,38 @@ const objeto = mapear(
 
 unário = alternativa(prefixo, átomo)
 
+const fatia = alternativa(
+  mapear(
+    sequência(
+      tipo("número"),
+      símbolo(":"),
+      opcional(tipo("número"), undefined),
+    ),
+    ([início, , fim]) => ({
+      fatia: {
+        início: Number(início.número),
+        ...(fim === undefined ? {} : { fim: Number(fim.número) }),
+      },
+    }),
+  ),
+  mapear(
+    sequência(
+      símbolo(":"),
+      opcional(tipo("número"), undefined),
+    ),
+    ([, fim]) => ({
+      fatia: fim === undefined
+        ? {}
+        : { fim: Number(fim.número) },
+    }),
+  ),
+)
+
+const fatia_iniciada = alternativa(
+  símbolo(":"),
+  sequência(tipo("número"), símbolo(":")),
+)
+
 const aplicação = encadeamento(
   unário,
   função => ({ entrada, posição }) => {
@@ -174,7 +206,11 @@ const aplicação = encadeamento(
       if (próximo?.linha !== linha || próximo?.modelo_texto?.startsWith("}")) {
         return { erro: "aplicação", posição: estado.posição }
       }
-      return unário(estado)
+      return prever(
+        estado => !fatia_iniciada(estado).erro,
+        fatia,
+        unário,
+      )(estado)
     }
     const resultado = repetição(argumento)({ entrada, posição })
     if (resultado.erro) return resultado
