@@ -1,11 +1,41 @@
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, extname, resolve, isAbsolute } from "node:path"
+import { fileURLToPath } from "node:url"
 import { código_para_símbolos } from "./código-para-símbolos.js"
 import { símbolos_para_árvore } from "./símbolos-para-árvore.js"
 import { árvore_para_valor, símbolo_do_carregador } from "./árvore-para-valor.js"
 import { formatar_erro } from "./erro.js"
 
 const extensões_de_módulo_em_cache = new Map()
+const diretório_do_intérprete = resolve(dirname(fileURLToPath(import.meta.url)), "..")
+const arquivo_de_cache = resolve(diretório_do_intérprete, "0_cache.json")
+
+const carregar_cache_persistente = () => {
+  if (!existsSync(arquivo_de_cache)) return
+  try {
+    const cache = JSON.parse(readFileSync(arquivo_de_cache, "utf8"))
+    if (cache === null || typeof cache !== "object" || Array.isArray(cache)) return
+    for (const [url, texto] of Object.entries(cache)) {
+      if (typeof texto === "string") extensões_de_módulo_em_cache.set(url, texto)
+    }
+  } catch {
+    // Um cache inválido não impede o interpretador de carregar o módulo.
+  }
+}
+
+const salvar_cache_persistente = () => {
+  try {
+    const cache = Object.fromEntries(
+      [...extensões_de_módulo_em_cache]
+        .filter(([, texto]) => typeof texto === "string"),
+    )
+    writeFileSync(arquivo_de_cache, JSON.stringify(cache, null, 2), "utf8")
+  } catch {
+    // O cache é opcional; falhas de escrita não impedem a execução.
+  }
+}
+
+carregar_cache_persistente()
 
 const é_url = caminho =>
   typeof caminho === "string" && /^https?:\/\//i.test(caminho)
@@ -38,12 +68,26 @@ const visitar_módulos = (árvore, visitar) => {
 }
 
 const carregar_texto_url = async url => {
-  if (extensões_de_módulo_em_cache.has(url)) return extensões_de_módulo_em_cache.get(url)
+  carregar_cache_persistente()
+  if (extensões_de_módulo_em_cache.has(url)) {
+    const texto_em_cache = extensões_de_módulo_em_cache.get(url)
+    if (typeof texto_em_cache === "string") return texto_em_cache
+  }
   extensões_de_módulo_em_cache.set(url, null)
-  const resposta = await fetch(url)
-  if (!resposta.ok) throw new Error(`Não foi possível carregar módulo ${url}: ${resposta.status} ${resposta.statusText}`)
-  const texto = await resposta.text()
+  let texto
+  try {
+    const resposta = await fetch(url)
+    if (!resposta.ok) throw new Error(`Não foi possível carregar módulo ${url}: ${resposta.status} ${resposta.statusText}`)
+    texto = await resposta.text()
+  } catch (erro) {
+    carregar_cache_persistente()
+    if (typeof extensões_de_módulo_em_cache.get(url) === "string") {
+      return extensões_de_módulo_em_cache.get(url)
+    }
+    throw erro
+  }
   extensões_de_módulo_em_cache.set(url, texto)
+  salvar_cache_persistente()
   return texto
 }
 
