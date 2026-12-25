@@ -4,5 +4,8 @@
   "bin": {
     "0": "fonte/cli.js"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "mock-fs": "^5.5.0"
+  }
 }

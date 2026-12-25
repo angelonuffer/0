@@ -1,8 +1,30 @@
 import { fileURLToPath } from "node:url"
+import { dirname, join } from "node:path"
+import mock_fs from "mock-fs"
 import { bloco, teste } from "./comum.js"
 import { executar_arquivo } from "../fonte/módulo.js"
 
 const arquivo = fileURLToPath(import.meta.url)
+const diretório = dirname(arquivo)
+
+const executar_com_fs_mockado = async código => {
+  mock_fs({
+    [diretório]: {
+      "módulo.0": código,
+      "biblioteca.0": "$ unused = 1 / 0\nx => x + 1",
+      submódulos: {
+        "b.0": '$ incremento = @ "c.0"\nincremento',
+        "c.0": "x => x + 1",
+        "b-pai.0": '$ incremento = @ "../biblioteca.0"\nincremento',
+      },
+    },
+  })
+  try {
+    return await executar_arquivo(join(diretório, "módulo.0"))
+  } finally {
+    mock_fs.restore()
+  }
+}
 
 export default [
   {
@@ -34,44 +56,31 @@ export default [
     argumento: undefined,
     retorno_esperado: [4, 6],
   },
-  ...teste({
-    entrada: bloco(`
-      $ biblioteca = @"biblioteca"
-      biblioteca 4
-    `),
-    valor: 5,
-    arquivo,
-  }),
-  ...teste({
-    entrada: bloco(`
-      $ incremento = @ "biblioteca"
-      incremento 6
-    `),
-    valor: 7,
-    arquivo,
-  }),
-  ...teste({
-    entrada: bloco(`
-      $ incremento = biblioteca
-      42
-    `),
-    valor: 42,
-    arquivo,
-  }),
-  ...teste({
-    entrada: bloco(`
-      $ incremento = @ "submódulos/b.0"
-      incremento 4
-    `),
-    valor: 5,
-    arquivo,
-  }),
-  ...teste({
-    entrada: bloco(`
-      $ incremento = @ "submódulos/b-pai.0"
-      incremento 6
-    `),
-    valor: 7,
-    arquivo,
-  }),
+  {
+    função: async () => {
+      const biblioteca = await executar_com_fs_mockado(bloco(`
+        $ biblioteca = @"biblioteca"
+        biblioteca 4
+      `))
+      const incremento = await executar_com_fs_mockado(bloco(`
+        $ incremento = @ "biblioteca"
+        incremento 6
+      `))
+      const escopo = await executar_com_fs_mockado(bloco(`
+        $ incremento = biblioteca
+        42
+      `))
+      const aninhado = await executar_com_fs_mockado(bloco(`
+        $ incremento = @ "submódulos/b.0"
+        incremento 4
+      `))
+      const pai = await executar_com_fs_mockado(bloco(`
+        $ incremento = @ "submódulos/b-pai.0"
+        incremento 6
+      `))
+      return [biblioteca, incremento, escopo, aninhado, pai]
+    },
+    argumento: undefined,
+    retorno_esperado: [5, 7, 42, 5, 7],
+  },
 ]

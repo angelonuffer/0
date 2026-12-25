@@ -21,11 +21,12 @@ const iguais = (a, b) => {
 }
 
 export const testar = async testes => {
-  const falhas = (await Promise.all(testes.map(async ({ função, argumento, retorno_esperado }) => {
+  const falhas = []
+  for (const { função, argumento, retorno_esperado } of testes) {
     try {
       const retorno = await função(argumento)
       if (! iguais(retorno, retorno_esperado)) {
-        return bloco(`
+        falhas.push(bloco(`
           função:
             ${função.name || "anônima"}
           argumento:
@@ -34,20 +35,19 @@ export const testar = async testes => {
             ${JSON.stringify(retorno_esperado, null, 2).replace(/\n/g, "\n  ")}
           retorno:
             ${JSON.stringify(retorno, null, 2).replace(/\n/g, "\n  ")}
-        `)
+        `))
       }
     } catch (erro) {
-      return bloco(`
+      falhas.push(bloco(`
         função:
           ${função.name || "anônima"}
         argumento:
           ${JSON.stringify(argumento, null, 2)?.replace(/\n/g, "\n  ") ?? String(argumento)}
         erro interno:
           ${erro.stack}
-      `)
+      `))
     }
-    return null
-  }))).filter(resultado => resultado !== null)
+  }
   if (falhas.length === 0) return {
     código: 0,
     saída: `✅ Todos os ${testes.length} testes passaram!`,

@@ -1,10 +1,26 @@
 import { dirname } from "node:path"
 import { fileURLToPath } from "node:url"
+import mock_fs from "mock-fs"
 import vitePlugin0 from "../vite.js"
 
 const diretório = dirname(fileURLToPath(import.meta.url))
 const transformar = (código, id = "/projeto/módulo.0") =>
   vitePlugin0().transform(código, id)
+
+const transformar_com_fs_mockado = (código, id) => {
+  mock_fs({
+    [diretório]: {
+      "biblioteca.0": "$ unused = 1 / 0\nx => x + 1",
+      "módulo.0": "",
+    },
+  })
+  try {
+    return transformar(código, id)
+  } finally {
+    mock_fs.restore()
+  }
+}
+
 
 export default [
   {
@@ -18,7 +34,7 @@ export default [
     retorno_esperado: "export default (x)=>x+1",
   },
   {
-    função: código => transformar(código, `${diretório}/módulo.0`),
+    função: código => transformar_com_fs_mockado(código, `${diretório}/módulo.0`),
     argumento: "biblioteca",
     retorno_esperado: 'import biblioteca from "./biblioteca.0"\nexport default biblioteca',
   },
