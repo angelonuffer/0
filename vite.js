@@ -55,6 +55,9 @@ export default function vitePlugin0() {
       if (extname(arquivo) !== ".0") return null
 
       const tokens = código_para_símbolos(código)
+      if (tokens.erro) {
+        throw new Error(tokens.erro)
+      }
       const sintaxe = símbolos_para_árvore({ entrada: tokens, posição: 0 })
       if (sintaxe.erro) {
         throw new Error(formatar_erro({

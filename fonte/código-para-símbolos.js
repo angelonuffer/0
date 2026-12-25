@@ -31,7 +31,7 @@ const regras = {
           }
         }
         if (profundidade > 0) {
-          throw new Error(`Erro léxico na posição ${entrada.length}`);
+          return { erro: `Erro léxico na posição ${entrada.length}`, posição: entrada.length };
         }
         const texto = entrada.slice(posição, fim);
         return [texto];
@@ -84,11 +84,11 @@ export const código_para_símbolos = entrada => {
 
   while (posição < entrada.length) {
     if (entrada[posição] === '"' && !entrada.slice(posição + 1).includes('"')) {
-      throw new Error(`Erro léxico na posição ${entrada.length}`);
+      return { erro: `Erro léxico na posição ${entrada.length}`, posição: entrada.length };
     }
     if (entrada[posição] === "`"
       && !entrada.slice(posição + 1).includes("`")) {
-      throw new Error(`Erro léxico na posição ${entrada.length}`);
+      return { erro: `Erro léxico na posição ${entrada.length}`, posição: entrada.length };
     }
 
     let correspondência;
@@ -96,13 +96,16 @@ export const código_para_símbolos = entrada => {
 
     for (const [tipo, regra] of Object.entries(regras)) {
       correspondência = regra.encontrar({ entrada, posição, estado });
+      if (correspondência?.erro) return correspondência;
       if (correspondência) {
         regra_encontrada = tipo;
         break;
       }
     }
 
-    if (!correspondência) throw new Error(`Erro léxico na posição ${posição}`);
+    if (!correspondência) {
+      return { erro: `Erro léxico na posição ${posição}`, posição };
+    }
 
     const fim = posição + correspondência[0].length;
     if (regra_encontrada !== "ignore") {

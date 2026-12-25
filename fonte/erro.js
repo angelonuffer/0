@@ -11,7 +11,9 @@ export const formatar_erro = ({ erro, posição, entrada, tokens, arquivo = "tes
     arquivo,
     `${prefixo}${linha}`,
     `${" ".repeat(prefixo.length + coluna)}^ ${coluna + 1}`,
-    "Erro de sintaxe. Esperava:",
+    erro.startsWith("Erro léxico")
+      ? "Erro léxico:"
+      : "Erro de sintaxe. Esperava:",
     `  ${erro}`,
   ].join("\n")
 }

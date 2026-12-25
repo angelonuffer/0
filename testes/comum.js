@@ -17,7 +17,7 @@ export const bloco = texto => {
 }
 
 export const teste = opções => {
-  const chaves_permitidas = ["entrada", "símbolos", "árvore", "valor", "js", "erro", "erro_léxico", "arquivo"]
+  const chaves_permitidas = ["entrada", "símbolos", "árvore", "valor", "js", "erro", "arquivo"]
   const chaves = opções && typeof opções === "object" ? Object.keys(opções) : []
   const ausentes = ["entrada"].filter(chave => !chaves.includes(chave))
   const extras = chaves.filter(chave => !chaves_permitidas.includes(chave))
@@ -41,21 +41,22 @@ export const teste = opções => {
     valor = undefined,
     js = undefined,
     erro = undefined,
-    erro_léxico = undefined,
     arquivo,
   } = opções
   return [
     ...(símbolos !== undefined ? [{
-      função: código_para_símbolos,
+      função: entrada => {
+        const resultado = código_para_símbolos(entrada)
+        return resultado.erro ? resultado : resultado
+      },
       argumento: entrada,
       retorno_esperado: símbolos,
     }] : []),
     ...(árvore !== undefined ? [{
       função: entrada => {
-        const sintaxe = símbolos_para_árvore({
-          entrada: código_para_símbolos(entrada),
-          posição: 0,
-        })
+        const resultado = código_para_símbolos(entrada)
+        if (resultado.erro) return resultado
+        const sintaxe = símbolos_para_árvore({ entrada: resultado, posição: 0 })
         return sintaxe.erro ? sintaxe : sintaxe.valor
       },
       argumento: entrada,
@@ -64,6 +65,7 @@ export const teste = opções => {
     ...(erro !== undefined ? [{
       função: entrada => {
         const tokens = código_para_símbolos(entrada)
+        if (tokens.erro) return formatar_erro({ ...tokens, entrada, tokens })
         const sintaxe = símbolos_para_árvore({ entrada: tokens, posição: 0 })
         if (!sintaxe.erro) return undefined
         return formatar_erro({ ...sintaxe, entrada, tokens })
@@ -71,25 +73,12 @@ export const teste = opções => {
       argumento: entrada,
       retorno_esperado: erro,
     }] : []),
-    ...(erro_léxico !== undefined ? [{
-      função: entrada => {
-        try {
-          código_para_símbolos(entrada)
-        } catch (erro) {
-          return erro.message
-        }
-        return undefined
-      },
-      argumento: entrada,
-      retorno_esperado: erro_léxico,
-    }] : []),
     ...(valor !== undefined ? [{
       função: entrada => {
         if (arquivo !== undefined) return avaliar(entrada, arquivo)
-        const sintaxe = símbolos_para_árvore({
-          entrada: código_para_símbolos(entrada),
-          posição: 0,
-        })
+        const resultado = código_para_símbolos(entrada)
+        if (resultado.erro) return resultado
+        const sintaxe = símbolos_para_árvore({ entrada: resultado, posição: 0 })
         return árvore_para_valor(sintaxe.valor)
       },
       argumento: entrada,
@@ -97,10 +86,9 @@ export const teste = opções => {
     }] : []),
     ...(js !== undefined ? [{
       função: entrada => {
-        const sintaxe = símbolos_para_árvore({
-          entrada: código_para_símbolos(entrada),
-          posição: 0,
-        })
+        const resultado = código_para_símbolos(entrada)
+        if (resultado.erro) return resultado
+        const sintaxe = símbolos_para_árvore({ entrada: resultado, posição: 0 })
         return valor_para_js(árvore_para_valor(sintaxe.valor)) ?? ""
       },
       argumento: entrada,
