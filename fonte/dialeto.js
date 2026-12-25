@@ -1,5 +1,3 @@
-const ordenar = lista => lista.sort((a, b) => a.localeCompare(b))
-
 const item = ({ entrada, posição }) => ({
   valor: entrada[posição],
   posição: posição + 1,
@@ -59,7 +57,9 @@ export const alternativa = (...analisadores) => então(
             fim => fim > início
               ? falha(erro_2)
               : falha(
-                ordenar([...new Set(`${erro_1} | ${erro_2}`.split(" | "))]).join(" | ")
+                [...new Set(`${erro_1} | ${erro_2}`.split(" | "))]
+                  .sort((a, b) => a.localeCompare(b))
+                  .join(" | ")
               )
           )
         )
