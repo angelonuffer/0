@@ -78,6 +78,7 @@ arquivos que não sejam importados nem encontrados por `import.meta.glob`.
 ## Executar os testes
 
 ```bash
+npm ci
 node testar.js
 ```
 
