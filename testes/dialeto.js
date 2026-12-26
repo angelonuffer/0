@@ -1,4 +1,4 @@
-import { esquerda, item, mapear } from "../fonte/dialeto.js"
+import { esquerda, item, mapear, sequência } from "../fonte/dialeto.js"
 
 export default [
   {
@@ -47,6 +47,41 @@ export default [
     ),
     argumento: { entrada: [], posição: 3 },
     retorno_esperado: { erro: "falha", posição: 5 },
+  },
+  {
+    função: sequência(),
+    argumento: { entrada: ["a"], posição: 1 },
+    retorno_esperado: { valor: [], posição: 1 },
+  },
+  {
+    função: () => {
+      const analisador = sequência()
+      analisador({ entrada: [], posição: 0 }).valor.push("alterado")
+      return analisador({ entrada: [], posição: 0 })
+    },
+    retorno_esperado: { valor: [], posição: 0 },
+  },
+  {
+    função: sequência(item, item, item),
+    argumento: { entrada: ["ignorado", "a", "b", "c"], posição: 1 },
+    retorno_esperado: { valor: ["a", "b", "c"], posição: 4 },
+  },
+  {
+    função: sequência(
+      ({ posição }) => ({ erro: "primeira falha", posição: posição + 2 }),
+      () => { throw new Error("não deve executar") }
+    ),
+    argumento: { entrada: ["a"], posição: 1 },
+    retorno_esperado: { erro: "primeira falha", posição: 3 },
+  },
+  {
+    função: sequência(
+      item,
+      ({ posição }) => ({ erro: "falha posterior", posição: posição + 2 }),
+      () => { throw new Error("não deve executar") }
+    ),
+    argumento: { entrada: ["a"], posição: 0 },
+    retorno_esperado: { erro: "falha posterior", posição: 3 },
   },
   {
     função: esquerda(item, item),
