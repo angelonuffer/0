@@ -1,6 +1,51 @@
-import { esquerda, item, mapear, sequência } from "../fonte/dialeto.js"
+import { alternativa, esquerda, item, mapear, sequência } from "../fonte/dialeto.js"
 
 export default [
+  {
+    função: alternativa(),
+    argumento: { entrada: [], posição: 3 },
+    retorno_esperado: { erro: "alternativa", posição: 3 },
+  },
+  {
+    função: alternativa(
+      ({ posição }) => ({ valor: "sucesso", posição: posição + 1 }),
+      () => { throw new Error("não deve executar") }
+    ),
+    argumento: { entrada: ["a"], posição: 0 },
+    retorno_esperado: { valor: "sucesso", posição: 1 },
+  },
+  {
+    função: alternativa(
+      ({ posição }) => ({ erro: "primeira falha", posição }),
+      () => ({ valor: "segunda", posição: 0 })
+    ),
+    argumento: { entrada: [], posição: 0 },
+    retorno_esperado: { valor: "segunda", posição: 0 },
+  },
+  {
+    função: alternativa(
+      ({ posição }) => ({ erro: "falha consumida", posição: posição + 2 }),
+      () => { throw new Error("não deve executar") }
+    ),
+    argumento: { entrada: ["a"], posição: 0 },
+    retorno_esperado: { erro: "falha consumida", posição: 2 },
+  },
+  {
+    função: alternativa(
+      ({ posição }) => ({ erro: "zebra", posição }),
+      ({ posição }) => ({ erro: "árvore", posição })
+    ),
+    argumento: { entrada: [], posição: 0 },
+    retorno_esperado: { erro: "árvore | zebra", posição: 0 },
+  },
+  {
+    função: alternativa(
+      ({ posição }) => ({ erro: "menos avançada", posição }),
+      ({ posição }) => ({ erro: "mais avançada", posição: posição + 3 })
+    ),
+    argumento: { entrada: [], posição: 0 },
+    retorno_esperado: { erro: "mais avançada", posição: 3 },
+  },
   {
     função: item,
     argumento: { entrada: ["a", "b"], posição: 2 },
