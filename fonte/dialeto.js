@@ -182,16 +182,10 @@ export const direita = (esquerda, direita) => ({ entrada, posição }) => {
   return resultado_2
 }
 
-export const esquerda = (esquerda, direita) => ({ entrada, posição }) => {
-  const resultado_1 = esquerda({ entrada, posição })
-  if (resultado_1.erro) return resultado_1
-  const resultado_2 = direita({ entrada, posição: resultado_1.posição })
-  if (resultado_2.erro) return resultado_2
-  return {
-    valor: resultado_1.valor,
-    posição: resultado_2.posição,
-  }
-}
+export const esquerda = (esquerda, direita) => mapear(
+  sequência(esquerda, direita),
+  ([valor]) => valor
+)
 
 export const prever = (condição, analisador_se, analisador_senão) => estado => {
   const resultado = condição(estado)
