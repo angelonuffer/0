@@ -100,15 +100,18 @@ export const lista = (analisador) => ({ entrada, posição }) => {
   return prosseguir(resultado_1.posição)
 }
 
-export const opcional = (analisador, valor_padrão) => ({ entrada, posição }) => {
-  const resultado = analisador({ entrada, posição })
-  if (! resultado.erro) return resultado
-  if (resultado.posição > posição) return resultado
-  return {
-    valor: valor_padrão,
-    posição,
-  }
-}
+export const opcional = (analisador, valor_padrão) => então(
+  posição,
+  início => senão(
+    analisador,
+    erro => então(
+      posição,
+      fim => fim > início
+        ? falha(erro)
+        : sucesso(valor_padrão)
+    )
+  )
+)
 
 export const tente = analisador => então(
   posição,
