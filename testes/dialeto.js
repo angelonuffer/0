@@ -1,4 +1,4 @@
-import { alternativa, esquerda, item, mapear, sequência, tente } from "../fonte/dialeto.js"
+import { alternativa, esquerda, item, mapear, opcional, sequência, tente } from "../fonte/dialeto.js"
 
 export default [
   {
@@ -66,6 +66,37 @@ export default [
     ),
     argumento: { entrada: [], posição: 0 },
     retorno_esperado: { erro: "mais avançada", posição: 3 },
+  },
+  {
+    função: opcional(
+      ({ posição }) => ({ valor: "sucesso", posição: posição + 2 }),
+      "padrão"
+    ),
+    argumento: { entrada: ["a", "b"], posição: 1 },
+    retorno_esperado: { valor: "sucesso", posição: 3 },
+  },
+  {
+    função: opcional(
+      ({ posição }) => ({ erro: "falha", posição }),
+      "padrão"
+    ),
+    argumento: { entrada: ["a"], posição: 1 },
+    retorno_esperado: { valor: "padrão", posição: 1 },
+  },
+  {
+    função: opcional(
+      ({ posição }) => ({ erro: "falha consumida", posição: posição + 2 }),
+      "padrão"
+    ),
+    argumento: { entrada: ["a", "b"], posição: 1 },
+    retorno_esperado: { erro: "falha consumida", posição: 3 },
+  },
+  {
+    função: opcional(
+      ({ posição }) => ({ erro: "falha", posição })
+    ),
+    argumento: { entrada: [], posição: 2 },
+    retorno_esperado: { valor: undefined, posição: 2 },
   },
   {
     função: item,
