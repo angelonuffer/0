@@ -3,15 +3,11 @@ const item = ({ entrada, posição }) => ({
   posição: posição + 1,
 })
 
-const entrada_tokenizada = entrada => Array.isArray(entrada)
-  && (entrada.length === 0 || typeof entrada[0] === "object")
-
 const tipo_do_item = item => item?.tipo
   ?? Object.keys(item ?? {}).find(chave => chave !== "início" && chave !== "fim")
 
-const valor_do_item = (entrada, posição) => entrada_tokenizada(entrada)
-  ? entrada[posição]?.valor ?? entrada[posição]?.[tipo_do_item(entrada[posição])]
-  : entrada[posição]
+const valor_do_item = (entrada, posição) =>
+  entrada[posição]?.valor ?? entrada[posição]?.[tipo_do_item(entrada[posição])]
 
 const posição = ({ posição }) => ({
   valor: posição,
@@ -69,14 +65,13 @@ export const alternativa = (...analisadores) => então(
 )
 
 export const sequência = (...analisadores) => ({ entrada, posição }) => {
-  const tokenizada = entrada_tokenizada(entrada)
-  let valor = tokenizada ? [] : ""
+  let valor = []
   let posição_atual = posição
 
   for (const analisador of analisadores) {
     const resultado = analisador({ entrada, posição: posição_atual })
     if (resultado.erro) return resultado
-    valor = tokenizada ? [...valor, resultado.valor] : valor + resultado.valor
+    valor = [...valor, resultado.valor]
     posição_atual = resultado.posição
   }
 
@@ -84,13 +79,10 @@ export const sequência = (...analisadores) => ({ entrada, posição }) => {
 }
 
 export const símbolo = texto => ({ entrada, posição }) => {
-  const tokenizada = entrada_tokenizada(entrada)
-  const encontrado = tokenizada
-    ? valor_do_item(entrada, posição)
-    : entrada.slice(posição, posição + texto.length)
+  const encontrado = valor_do_item(entrada, posição)
   if (encontrado === texto) return {
-    valor: tokenizada ? entrada[posição] : texto,
-    posição: posição + (tokenizada ? 1 : texto.length),
+    valor: entrada[posição],
+    posição: posição + 1,
   }
   return { erro: `"${texto.replace(/"/g, '\\"')}"`, posição }
 }
@@ -147,17 +139,16 @@ export const mapear = (analisador, transformação) => ({ entrada, posição }) 
 }
 
 export const repetição = (analisador, separador) => ({ entrada, posição }) => {
-  const tokenizada = entrada_tokenizada(entrada)
   const resultado_1 = analisador({ entrada, posição })
   if (resultado_1.erro) {
     if (resultado_1.posição > posição) return resultado_1
     return {
-      valor: tokenizada ? [] : "",
+      valor: [],
       posição,
     }
   }
 
-  let valor = tokenizada ? [resultado_1.valor] : resultado_1.valor
+  let valor = [resultado_1.valor]
   let posição_atual = resultado_1.posição
 
   while (true) {
@@ -175,8 +166,7 @@ export const repetição = (analisador, separador) => ({ entrada, posição }) =
         break
       }
 
-      if (tokenizada) valor = [...valor, resultado_item.valor]
-      else valor += resultado_item.valor
+      valor = [...valor, resultado_item.valor]
       posição_atual = resultado_item.posição
     } else {
       const resultado_item = analisador({ entrada, posição: posição_atual })
@@ -185,8 +175,7 @@ export const repetição = (analisador, separador) => ({ entrada, posição }) =
         break
       }
 
-      if (tokenizada) valor = [...valor, resultado_item.valor]
-      else valor += resultado_item.valor
+      valor = [...valor, resultado_item.valor]
       posição_atual = resultado_item.posição
     }
 
