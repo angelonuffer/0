@@ -1,7 +1,7 @@
-const item = ({ entrada, posição }) => ({
-  valor: entrada[posição],
-  posição: posição + 1,
-})
+export const item = ({ entrada, posição }) => {
+  if (posição >= entrada.length) return { erro: "item", posição }
+  return { valor: entrada[posição], posição: posição + 1 }
+}
 
 const posição = ({ posição }) => ({
   valor: posição,

@@ -13,8 +13,10 @@ import vite from "./testes/vite.js"
 import léxico from "./testes/léxico.js"
 import simplificação from "./testes/simplificação.js"
 import cli from "./testes/cli.js"
+import dialeto from "./testes/dialeto.js"
 
 const resultado = await testar([
+  ...dialeto,
   ...aritmética,
   ...comparação,
   ...lógica,
