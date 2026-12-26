@@ -58,19 +58,16 @@ export const alternativa = (...analisadores) => então(
   )
 )
 
-export const sequência = (...analisadores) => ({ entrada, posição }) => {
-  let valor = []
-  let posição_atual = posição
-
-  for (const analisador of analisadores) {
-    const resultado = analisador({ entrada, posição: posição_atual })
-    if (resultado.erro) return resultado
-    valor = [...valor, resultado.valor]
-    posição_atual = resultado.posição
-  }
-
-  return { valor, posição: posição_atual }
-}
+export const sequência = (...analisadores) => analisadores.reduce(
+  (anteriores, analisador) => então(
+    anteriores,
+    valores => então(
+      analisador,
+      valor => sucesso([...valores, valor])
+    )
+  ),
+  então(posição, () => sucesso([]))
+)
 
 export const símbolo = texto => ({ entrada, posição }) => {
   const encontrado = entrada[posição]?.valor
