@@ -181,10 +181,7 @@ export const repetição = (analisador, separador) => ({ entrada, posição }) =
 
 export const direita = (esquerda, direita) => então(
   esquerda,
-  () => senão(
-    direita,
-    erro => falha(erro)
-  )
+  () => direita
 )
 
 export const esquerda = (esquerda, direita) => mapear(
