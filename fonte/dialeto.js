@@ -30,33 +30,38 @@ const senão = (analisador, continuação) => ({ entrada, posição }) => {
   return continuação(resultado_1.erro)({ entrada, posição: resultado_1.posição })
 }
 
-export const alternativa = (...analisadores) => então(
-  posição,
-  início => senão(
-    analisadores[0],
-    erro_1 => então(
+export const alternativa = (...analisadores) => {
+  if (analisadores.length === 0) return falha("alternativa")
+  return analisadores.slice(0, -1).reduceRight(
+    (analisador_2, analisador_1) => então(
       posição,
-      fim => {
-        if (analisadores.length === 1 || fim > início) return falha(erro_1)
-        return senão(
-          alternativa(
-            ...analisadores.slice(1)
-          ),
-          erro_2 => então(
-            posição,
-            fim => fim > início
-              ? falha(erro_2)
-              : falha(
-                [...new Set(`${erro_1} | ${erro_2}`.split(" | "))]
-                  .sort((a, b) => a.localeCompare(b))
-                  .join(" | ")
+      início => senão(
+        analisador_1,
+        erro_1 => então(
+          posição,
+          fim_1 => fim_1 > início
+            ? falha(erro_1)
+            : senão(
+              analisador_2,
+              erro_2 => então(
+                posição,
+                fim_2 => fim_2 > fim_1
+                  ? falha(erro_2)
+                  : fim_1 > fim_2
+                    ? falha(erro_1)
+                    : falha(
+                      [...new Set(`${erro_1} | ${erro_2}`.split(" | "))]
+                        .sort((a, b) => a.localeCompare(b))
+                        .join(" | ")
+                    )
               )
-          )
+            )
         )
-      }
-    )
+      )
+    ),
+    analisadores.at(-1)
   )
-)
+}
 
 export const sequência = (...analisadores) => analisadores.reduce(
   (anteriores, analisador) => então(
