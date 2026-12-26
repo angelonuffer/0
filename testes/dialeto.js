@@ -1,4 +1,4 @@
-import { item, mapear } from "../fonte/dialeto.js"
+import { esquerda, item, mapear } from "../fonte/dialeto.js"
 
 export default [
   {
@@ -47,5 +47,26 @@ export default [
     ),
     argumento: { entrada: [], posição: 3 },
     retorno_esperado: { erro: "falha", posição: 5 },
+  },
+  {
+    função: esquerda(item, item),
+    argumento: { entrada: ["a", "b"], posição: 0 },
+    retorno_esperado: { valor: "a", posição: 2 },
+  },
+  {
+    função: esquerda(
+      ({ posição }) => ({ erro: "falha esquerda", posição: posição + 2 }),
+      item
+    ),
+    argumento: { entrada: ["a"], posição: 3 },
+    retorno_esperado: { erro: "falha esquerda", posição: 5 },
+  },
+  {
+    função: esquerda(
+      item,
+      ({ posição }) => ({ erro: "falha direita", posição: posição + 2 })
+    ),
+    argumento: { entrada: ["a"], posição: 0 },
+    retorno_esperado: { erro: "falha direita", posição: 3 },
   },
 ]
