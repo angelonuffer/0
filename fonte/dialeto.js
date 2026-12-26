@@ -3,12 +3,6 @@ const item = ({ entrada, posição }) => ({
   posição: posição + 1,
 })
 
-const tipo_do_item = item => item?.tipo
-  ?? Object.keys(item ?? {}).find(chave => chave !== "início" && chave !== "fim")
-
-const valor_do_item = (entrada, posição) =>
-  entrada[posição]?.valor ?? entrada[posição]?.[tipo_do_item(entrada[posição])]
-
 const posição = ({ posição }) => ({
   valor: posição,
   posição,
@@ -79,7 +73,7 @@ export const sequência = (...analisadores) => ({ entrada, posição }) => {
 }
 
 export const símbolo = texto => ({ entrada, posição }) => {
-  const encontrado = valor_do_item(entrada, posição)
+  const encontrado = entrada[posição]?.valor
   if (encontrado === texto) return {
     valor: entrada[posição],
     posição: posição + 1,
@@ -211,8 +205,8 @@ export const prever = (condição, analisador_se, analisador_senão) => estado =
 
 export const tipo = tipo => ({ entrada, posição }) => {
   const item = entrada[posição]
-  const valor = item?.[tipo] ?? item?.valor
-  if (tipo_do_item(item) === tipo) return {
+  const valor = item?.valor
+  if (item?.tipo === tipo) return {
     valor: { [tipo]: valor },
     posição: posição + 1,
   }
