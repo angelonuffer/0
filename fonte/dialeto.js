@@ -110,14 +110,13 @@ export const opcional = (analisador, valor_padrão) => ({ entrada, posição }) 
   }
 }
 
-export const tente = analisador => ({ entrada, posição }) => {
-  const resultado = analisador({ entrada, posição })
-  if (! resultado.erro) return resultado
-  return {
-    ...resultado,
-    posição,
-  }
-}
+export const tente = analisador => então(
+  posição,
+  início => senão(
+    analisador,
+    erro => ({ entrada }) => falha(erro)({ entrada, posição: início })
+  )
+)
 
 export const encadeamento = (analisador, continuação) => ({ entrada, posição }) => {
   const resultado_1 = analisador({ entrada, posição })
