@@ -179,12 +179,13 @@ export const repetição = (analisador, separador) => ({ entrada, posição }) =
   return { valor, posição: posição_atual }
 }
 
-export const direita = (esquerda, direita) => ({ entrada, posição }) => {
-  const resultado_1 = esquerda({ entrada, posição })
-  if (resultado_1.erro) return resultado_1
-  const resultado_2 = direita({ entrada, posição: resultado_1.posição })
-  return resultado_2
-}
+export const direita = (esquerda, direita) => então(
+  esquerda,
+  () => senão(
+    direita,
+    erro => falha(erro)
+  )
+)
 
 export const esquerda = (esquerda, direita) => mapear(
   sequência(esquerda, direita),
