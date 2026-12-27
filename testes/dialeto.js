@@ -1,4 +1,4 @@
-import { alternativa, direita, esquerda, item, mapear, opcional, sequência, tipo } from "../fonte/dialeto.js"
+import { alternativa, direita, esquerda, item, mapear, mesma_linha, observar, opcional, sequência, tipo } from "../fonte/dialeto.js"
 
 export default [
   {
@@ -229,5 +229,54 @@ export default [
       posição: 0,
     },
     retorno_esperado: { valor: { operador: "=>" }, posição: 1 },
+  },
+  {
+    função: observar(-1),
+    argumento: {
+      entrada: [{ valor: "a" }, { valor: "b" }],
+      posição: 1,
+    },
+    retorno_esperado: { valor: { valor: "a" }, posição: 1 },
+  },
+  {
+    função: observar(0),
+    argumento: {
+      entrada: [{ valor: "a" }, { valor: "b" }],
+      posição: 1,
+    },
+    retorno_esperado: { valor: { valor: "b" }, posição: 1 },
+  },
+  {
+    função: mesma_linha(item),
+    argumento: {
+      entrada: [
+        { valor: "a", linha: 1 },
+        { valor: "b", linha: 1 },
+      ],
+      posição: 1,
+    },
+    retorno_esperado: { valor: { valor: "b", linha: 1 }, posição: 2 },
+  },
+  {
+    função: mesma_linha(item),
+    argumento: {
+      entrada: [
+        { valor: "a", linha: 1 },
+        { valor: "b", linha: 2 },
+      ],
+      posição: 1,
+    },
+    retorno_esperado: { erro: "mesma linha", posição: 1 },
+  },
+  {
+    função: mesma_linha(item),
+    argumento: {
+      entrada: [
+        { valor: "a", linha: 1 },
+        { valor: "}", linha: 1, modelo_texto: "} texto" },
+      ],
+      posição: 1,
+    },
+    retorno_esperado: { erro: "mesma linha", posição: 1 },
   },
 ]
