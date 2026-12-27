@@ -48,7 +48,7 @@ export default [
     erro: bloco(`
       testar.js
       1: ([ primeiro ; ...restantes ; segundo ] => segundo) [ 10 ; 20 ; 30 ]
-                                              ^ 40
+                                                ^ 40
       Erro de sintaxe. Esperava:
         ")"
     `),
@@ -60,7 +60,7 @@ export default [
     erro: bloco(`
       testar.js
       1: ({ nome ; ...resto ; idade } => resto) { nome: "Alice" ; idade: 42 }
-                  ^ 9
+                 ^ 9
       Erro de sintaxe. Esperava:
         ":"
     `),
