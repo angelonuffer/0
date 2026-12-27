@@ -1,4 +1,4 @@
-import { alternativa, encadeamento, esquerda, fim, mapear, mesma_linha, opcional, prever, repetição, sequência, símbolo, tipo } from "./dialeto.js"
+import { alternativa, encadeamento, esquerda, mapear, mesma_linha, opcional, prever, repetição, sequência, símbolo, tipo } from "./dialeto.js"
 
 let expressão
 let unário
@@ -481,14 +481,22 @@ const bloco = ({ entrada, posição }) => {
   }
 }
 
-const analisar_símbolos = esquerda(
-  bloco,
-  fim,
-)
-
 export const símbolos_para_árvore = estado => {
-  const resultado = analisar_símbolos(estado)
-  if (!resultado.erro) return resultado
+  let resultado = bloco(estado)
+  if (!resultado.erro && resultado.posição === estado.entrada.length) {
+    return {
+      valor: resultado.valor,
+      posição: estado.entrada.fim_da_entrada
+        ?? estado.entrada.at(-1)?.fim
+        ?? estado.posição,
+    }
+  }
+  if (!resultado.erro) {
+    resultado = {
+      erro: "fim da entrada",
+      posição: resultado.posição,
+    }
+  }
 
   const tokens = estado.entrada
   const posição_no_código = tokens[resultado.posição]?.início
