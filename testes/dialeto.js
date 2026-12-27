@@ -1,4 +1,4 @@
-import { alternativa, direita, esquerda, item, mapear, mesma_linha, observar, opcional, sequência, tipo } from "../fonte/dialeto.js"
+import { alternativa, direita, esquerda, item, mapear, mesma_linha, observar, opcional, sequência, símbolo, tipo } from "../fonte/dialeto.js"
 
 export default [
   {
@@ -91,6 +91,35 @@ export default [
     função: item,
     argumento: { entrada: ["a"], posição: 0 },
     retorno_esperado: { valor: "a", posição: 1 },
+  },
+  {
+    função: símbolo("+"),
+    argumento: {
+      entrada: [{ valor: "+" }, { valor: "a" }],
+      posição: 0,
+    },
+    retorno_esperado: { valor: { valor: "+" }, posição: 1 },
+  },
+  {
+    função: símbolo("+"),
+    argumento: {
+      entrada: [{ valor: "-" }],
+      posição: 0,
+    },
+    retorno_esperado: { erro: '"+"', posição: 0 },
+  },
+  {
+    função: símbolo("+"),
+    argumento: { entrada: [], posição: 0 },
+    retorno_esperado: { erro: '"+"', posição: 0 },
+  },
+  {
+    função: símbolo('"aspas"'),
+    argumento: {
+      entrada: [{ valor: "outro" }],
+      posição: 0,
+    },
+    retorno_esperado: { erro: '"\\"aspas\\""', posição: 0 },
   },
   {
     função: mapear(
