@@ -132,51 +132,80 @@ export const mapear = (analisador, transformação) => então(
   valor => sucesso(transformação(valor))
 )
 
-export const repetição = (analisador, separador) => ({ entrada, posição }) => {
-  const resultado_1 = analisador({ entrada, posição })
-  if (resultado_1.erro) {
-    if (resultado_1.posição > posição) return resultado_1
-    return {
-      valor: [],
-      posição,
-    }
-  }
+export const repetição = (analisador, separador) => {
+  const continuar_sem_separador = valores => então(
+    posição,
+    início => senão(
+      então(
+        analisador,
+        valor => então(
+          posição,
+          fim => fim <= início
+            ? sucesso([...valores, valor])
+            : continuar_sem_separador([...valores, valor])
+        )
+      ),
+      erro => então(
+        posição,
+        fim => fim > início
+          ? falha(erro)
+          : sucesso(valores)
+      )
+    )
+  )
 
-  let valor = [resultado_1.valor]
-  let posição_atual = resultado_1.posição
+  const continuar_com_separador = valores => então(
+    posição,
+    início => senão(
+      então(
+        separador,
+        () => então(
+          posição,
+          fim_separador => senão(
+            então(
+              analisador,
+              valor => então(
+                posição,
+                fim_item => fim_item <= fim_separador
+                  ? sucesso([...valores, valor])
+                  : continuar_com_separador([...valores, valor])
+              )
+            ),
+            erro => então(
+              posição,
+              fim_item => fim_item > fim_separador
+                ? falha(erro)
+                : sucesso(valores)
+            )
+          )
+        )
+      ),
+      erro => então(
+        posição,
+        fim => fim > início
+          ? falha(erro)
+          : sucesso(valores)
+      )
+    )
+  )
 
-  while (true) {
-    if (separador) {
-      const resultado_separador = separador({ entrada, posição: posição_atual })
-      if (resultado_separador.erro) {
-        if (resultado_separador.posição > posição_atual) return resultado_separador
-        break
-      }
-
-      const resultado_item = analisador({ entrada, posição: resultado_separador.posição })
-      if (resultado_item.erro) {
-        if (resultado_item.posição > resultado_separador.posição) return resultado_item
-        posição_atual = resultado_separador.posição
-        break
-      }
-
-      valor = [...valor, resultado_item.valor]
-      posição_atual = resultado_item.posição
-    } else {
-      const resultado_item = analisador({ entrada, posição: posição_atual })
-      if (resultado_item.erro) {
-        if (resultado_item.posição > posição_atual) return resultado_item
-        break
-      }
-
-      valor = [...valor, resultado_item.valor]
-      posição_atual = resultado_item.posição
-    }
-
-    if (posição_atual <= posição) break
-  }
-
-  return { valor, posição: posição_atual }
+  return então(
+    posição,
+    início => senão(
+      então(
+        analisador,
+        valor => separador
+          ? continuar_com_separador([valor])
+          : continuar_sem_separador([valor])
+      ),
+      erro => então(
+        posição,
+        fim => fim > início
+          ? falha(erro)
+          : sucesso([])
+      )
+    )
+  )
 }
 
 export const direita = (esquerda, direita) => então(
