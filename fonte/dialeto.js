@@ -81,13 +81,13 @@ export const sequência = (...analisadores) => analisadores.reduce(
   então(posição, () => sucesso([]))
 )
 
-export const símbolo = texto => ({ entrada, posição }) => {
-  const encontrado = entrada[posição]?.valor
-  if (encontrado === texto) return {
-    valor: entrada[posição],
-    posição: posição + 1,
-  }
-  return { erro: `"${texto.replace(/"/g, '\\"')}"`, posição }
+export const símbolo = texto => {
+  const mensagem = `"${texto.replace(/"/g, '\\"')}"`
+  return prever(
+    mapear(observar(0), token => token?.valor === texto),
+    item,
+    falha(mensagem),
+  )
 }
 
 export const lista = (analisador) => ({ entrada, posição }) => {
