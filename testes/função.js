@@ -222,6 +222,35 @@ export default [
     valor: 0,
   }),
   ...teste({
+    entrada: bloco(`
+      $ f = x => f x
+      f 1
+    `),
+    erro_execução: 'Recursão excedeu o limite de 512 aplicações na função "f"',
+  }),
+  ...teste({
+    entrada: bloco(`
+      $ f = x => g x
+      $ g = x => f x
+      f 1
+    `),
+    erro_execução: 'Recursão excedeu o limite de 512 aplicações na função "f"',
+  }),
+  ...teste({
+    entrada: bloco(`
+      $ f = x => x > 0 ? f (x - 1) : 0
+      f 100
+    `),
+    valor: 0,
+  }),
+  ...teste({
+    entrada: bloco(`
+      $ x = x
+      x
+    `),
+    erro_execução: 'Recursão infinita na associação "x"',
+  }),
+  ...teste({
     entrada: "x =>",
     erro: bloco(`
       testar.js
