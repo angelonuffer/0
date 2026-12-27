@@ -8,6 +8,30 @@ const é_condição_constante = valor =>
   || valor?.função !== undefined
 
 export const símbolo_do_carregador = Symbol("carregador de módulo")
+export const símbolo_estado_recursão = Symbol("estado de recursão")
+export const símbolo_limite_recursão = Symbol("limite de recursão")
+
+const nomes_de_funções = new WeakMap()
+const limite_padrão_de_recursão = 512
+
+const registrar_nome_da_função = (valor, nome) => {
+  if (valor?.função !== undefined) nomes_de_funções.set(valor, nome)
+  return valor
+}
+
+const criar_estado_de_recursão = ambiente => {
+  const escopo = ambiente instanceof Map ? new Map(ambiente) : new Map()
+  if (!escopo.has(símbolo_estado_recursão)) {
+    const limite = escopo.get(símbolo_limite_recursão)
+    escopo.set(símbolo_estado_recursão, {
+      profundidade: 0,
+      limite: Number.isInteger(limite) && limite > 0
+        ? limite
+        : limite_padrão_de_recursão,
+    })
+  }
+  return escopo
+}
 
 const nomes_do_parâmetro = padrão => {
   if (typeof padrão === "string") return [padrão]
@@ -66,7 +90,11 @@ const transformar = (árvore, ambiente = new Map()) => {
 
   if (árvore.identificador !== undefined) {
     const associação = ambiente.get(árvore.identificador)
-    if (!associação || associação.avaliando) return árvore
+    if (!associação) return árvore
+    if (associação.avaliando) {
+      if (associação.expressão?.função !== undefined) return árvore
+      throw new Error(`Recursão infinita na associação "${árvore.identificador}"`)
+    }
     if (associação.avaliada) return associação.valor
     associação.avaliando = true
     try {
@@ -74,7 +102,7 @@ const transformar = (árvore, ambiente = new Map()) => {
         ? associação.avaliar()
         : transformar(associação.expressão, ambiente)
       associação.avaliada = true
-      return associação.valor
+      return registrar_nome_da_função(associação.valor, árvore.identificador)
     } finally {
       associação.avaliando = false
     }
@@ -199,9 +227,26 @@ const transformar = (árvore, ambiente = new Map()) => {
     const função = transformar(árvore.aplicação.função, ambiente)
     const argumento = transformar(árvore.aplicação.argumento, ambiente)
     if (função?.função?.parâmetro !== undefined) {
-      const escopo = new Map(função.função.ambiente)
-      criar_escopo_do_parâmetro(função.função.parâmetro, argumento, escopo)
-      return transformar(função.função.corpo, escopo)
+      const estado = ambiente.get(símbolo_estado_recursão)
+        ?? função.função.ambiente?.get?.(símbolo_estado_recursão)
+      if (estado) {
+        estado.profundidade += 1
+        if (estado.profundidade > estado.limite) {
+          const nome = nomes_de_funções.get(função) ?? "anônima"
+          estado.profundidade -= 1
+          throw new Error(
+            `Recursão excedeu o limite de ${estado.limite} aplicações na função "${nome}"`,
+          )
+        }
+      }
+      try {
+        const escopo = criar_estado_de_recursão(função.função.ambiente)
+        criar_escopo_do_parâmetro(função.função.parâmetro, argumento, escopo)
+        if (estado) escopo.set(símbolo_estado_recursão, estado)
+        return transformar(função.função.corpo, escopo)
+      } finally {
+        if (estado) estado.profundidade -= 1
+      }
     }
     if (função?.objeto !== undefined && typeof argumento === "string") {
       return função.objeto[argumento]
@@ -331,14 +376,28 @@ const transformar = (árvore, ambiente = new Map()) => {
   )
 }
 
-export const árvore_para_valor = (árvore, ambiente = new Map()) => transformar(árvore, ambiente)
+export const árvore_para_valor = (árvore, ambiente = new Map()) =>
+  transformar(árvore, criar_estado_de_recursão(ambiente))
 
 export const aplicar_função = (função, argumento) => {
   if (função?.função?.parâmetro === undefined) {
     throw new Error("A expressão final do módulo não é uma função")
   }
 
-  const escopo = new Map(função.função.ambiente)
+  const escopo = criar_estado_de_recursão(função.função.ambiente)
+  const estado = escopo.get(símbolo_estado_recursão)
+  estado.profundidade += 1
+  if (estado.profundidade > estado.limite) {
+    const nome = nomes_de_funções.get(função) ?? "anônima"
+    estado.profundidade -= 1
+    throw new Error(
+      `Recursão excedeu o limite de ${estado.limite} aplicações na função "${nome}"`,
+    )
+  }
   criar_escopo_do_parâmetro(função.função.parâmetro, argumento, escopo)
-  return transformar(função.função.corpo, escopo)
+  try {
+    return transformar(função.função.corpo, escopo)
+  } finally {
+    estado.profundidade -= 1
+  }
 }

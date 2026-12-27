@@ -17,7 +17,7 @@ export const bloco = texto => {
 }
 
 export const teste = opções => {
-  const chaves_permitidas = ["entrada", "símbolos", "árvore", "valor", "js", "erro", "arquivo"]
+  const chaves_permitidas = ["entrada", "símbolos", "árvore", "valor", "js", "erro", "erro_execução", "arquivo"]
   const chaves = opções && typeof opções === "object" ? Object.keys(opções) : []
   const ausentes = ["entrada"].filter(chave => !chaves.includes(chave))
   const extras = chaves.filter(chave => !chaves_permitidas.includes(chave))
@@ -41,6 +41,7 @@ export const teste = opções => {
     valor = undefined,
     js = undefined,
     erro = undefined,
+    erro_execução = undefined,
     arquivo,
   } = opções
   return [
@@ -72,6 +73,21 @@ export const teste = opções => {
       },
       argumento: entrada,
       retorno_esperado: erro,
+    }] : []),
+    ...(erro_execução !== undefined ? [{
+      função: entrada => {
+        try {
+          const resultado = código_para_símbolos(entrada)
+          if (resultado.erro) return formatar_erro({ ...resultado, entrada, tokens: resultado })
+          const sintaxe = símbolos_para_árvore({ entrada: resultado, posição: 0 })
+          if (sintaxe.erro) return formatar_erro({ ...sintaxe, entrada, tokens: resultado })
+          return árvore_para_valor(sintaxe.valor)
+        } catch (erro) {
+          return erro.message
+        }
+      },
+      argumento: entrada,
+      retorno_esperado: erro_execução,
     }] : []),
     ...(valor !== undefined ? [{
       função: entrada => {
