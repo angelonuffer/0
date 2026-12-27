@@ -4,17 +4,25 @@ const identificador_js = nome => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(nome)
 
 const padrão_para_js = padrão => {
   if (typeof padrão === "string") return padrão
-  if (padrão?.objeto === undefined) return "undefined"
-  const propriedades = Object.entries(padrão.objeto).map(([chave, valor]) => {
-    const alias = padrão_para_js(valor)
-    if (typeof valor === "string" && valor === chave) {
-      return identificador_js(chave)
-        ? chave
-        : `${JSON.stringify(chave)}:${chave}`
-    }
-    return `${identificador_js(chave) ? chave : JSON.stringify(chave)}:${alias}`
-  })
-  return `{${propriedades.join(",")}}`
+  if (padrão?.objeto !== undefined) {
+    const propriedades = Object.entries(padrão.objeto).map(([chave, valor]) => {
+      const alias = padrão_para_js(valor)
+      if (typeof valor === "string" && valor === chave) {
+        return identificador_js(chave)
+          ? chave
+          : `${JSON.stringify(chave)}:${chave}`
+      }
+      return `${identificador_js(chave) ? chave : JSON.stringify(chave)}:${alias}`
+    })
+    if (padrão.resto !== undefined) propriedades.push(`...${padrão.resto}`)
+    return `{${propriedades.join(",")}}`
+  }
+  if (padrão?.lista !== undefined) {
+    const elementos = padrão.lista.map(padrão_para_js)
+    if (padrão.resto !== undefined) elementos.push(`...${padrão.resto}`)
+    return `[${elementos.join(",")}]`
+  }
+  return "undefined"
 }
 
 const converter = (árvore, topo, corpo_de_função = false, condição = false) => {

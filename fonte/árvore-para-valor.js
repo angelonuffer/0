@@ -36,7 +36,16 @@ const criar_estado_de_recursão = ambiente => {
 const nomes_do_parâmetro = padrão => {
   if (typeof padrão === "string") return [padrão]
   if (padrão?.objeto !== undefined) {
-    return Object.values(padrão.objeto).flatMap(nomes_do_parâmetro)
+    return [
+      ...Object.values(padrão.objeto).flatMap(nomes_do_parâmetro),
+      ...(padrão.resto !== undefined ? [padrão.resto] : []),
+    ]
+  }
+  if (padrão?.lista !== undefined) {
+    return [
+      ...padrão.lista.flatMap(nomes_do_parâmetro),
+      ...(padrão.resto !== undefined ? [padrão.resto] : []),
+    ]
   }
   return []
 }
@@ -56,6 +65,31 @@ const criar_escopo_do_parâmetro = (padrão, argumento, escopo) => {
         argumento.objeto[chave],
         escopo,
       )
+    }
+    if (padrão.resto !== undefined) {
+      const propriedades_restantes = Object.fromEntries(
+        Object.entries(argumento.objeto)
+          .filter(([chave]) => !Object.hasOwn(padrão.objeto, chave)),
+      )
+      escopo.set(padrão.resto, {
+        avaliada: true,
+        valor: { objeto: propriedades_restantes },
+      })
+    }
+  }
+  if (padrão?.lista !== undefined && Array.isArray(argumento)) {
+    padrão.lista.forEach((padrão_do_elemento, índice) => {
+      criar_escopo_do_parâmetro(
+        padrão_do_elemento,
+        argumento[índice],
+        escopo,
+      )
+    })
+    if (padrão.resto !== undefined) {
+      escopo.set(padrão.resto, {
+        avaliada: true,
+        valor: argumento.slice(padrão.lista.length),
+      })
     }
   }
 }

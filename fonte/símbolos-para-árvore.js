@@ -391,21 +391,44 @@ const membro_do_parâmetro = encadeamento(
   ),
 )
 
+const resto_do_parâmetro = mapear(
+  sequência(símbolo("..."), tipo("identificador")),
+  ([, identificador]) => identificador.identificador,
+)
+
+const parâmetro_objeto_da_função = mapear(
+  sequência(
+    símbolo("{"),
+    opcional(repetição(membro_do_parâmetro, símbolo(";")), []),
+    opcional(resto_do_parâmetro, undefined),
+    símbolo("}"),
+  ),
+  ([, membros, nome]) => ({
+    objeto: Object.fromEntries(membros),
+    ...(nome === undefined ? {} : { resto: nome }),
+  }),
+)
+
+const parâmetro_lista_da_função = mapear(
+  sequência(
+    símbolo("["),
+    opcional(repetição(parâmetro_da_função_diferido, símbolo(";")), []),
+    opcional(resto_do_parâmetro, undefined),
+    símbolo("]"),
+  ),
+  ([, elementos, nome]) => ({
+    lista: elementos,
+    ...(nome === undefined ? {} : { resto: nome }),
+  }),
+)
+
 parâmetro_da_função = alternativa(
   mapear(
     tipo("identificador"),
     identificador => identificador.identificador,
   ),
-  mapear(
-    sequência(
-      símbolo("{"),
-      repetição(membro_do_parâmetro, símbolo(";")),
-      símbolo("}"),
-    ),
-    ([, membros]) => ({
-      objeto: Object.fromEntries(membros),
-    }),
-  ),
+  parâmetro_lista_da_função,
+  parâmetro_objeto_da_função,
 )
 
 const função = mapear(
