@@ -195,15 +195,18 @@ export const prever = (condição, analisador_se, analisador_senão) => estado =
   return (satisfeita ? analisador_se : analisador_senão)(estado)
 }
 
-export const tipo = tipo => ({ entrada, posição }) => {
-  const item = entrada[posição]
-  const valor = item?.valor
-  if (item?.tipo === tipo) return {
-    valor: { [tipo]: valor },
-    posição: posição + 1,
-  }
-  return { erro: tipo, posição }
-}
+export const tipo = tipo => encadeamento(
+  posição,
+  início => senão(
+    encadeamento(
+      item,
+      token => token.tipo === tipo
+        ? sucesso({ [tipo]: token.valor })
+        : ({ entrada }) => falha(tipo)({ entrada, posição: início }),
+    ),
+    () => ({ entrada }) => falha(tipo)({ entrada, posição: início }),
+  ),
+)
 
 export const fim = ({ entrada, posição }) => {
   if (posição !== entrada.length) return { erro: "fim da entrada", posição }

@@ -1,4 +1,4 @@
-import { alternativa, direita, esquerda, item, mapear, opcional, sequência, tente } from "../fonte/dialeto.js"
+import { alternativa, direita, esquerda, item, mapear, opcional, sequência, tente, tipo } from "../fonte/dialeto.js"
 
 export default [
   {
@@ -221,5 +221,34 @@ export default [
     ),
     argumento: { entrada: ["a"], posição: 0 },
     retorno_esperado: { erro: "falha direita", posição: 3 },
+  },
+  {
+    função: tipo("número"),
+    argumento: {
+      entrada: [{ tipo: "número", valor: "42" }],
+      posição: 0,
+    },
+    retorno_esperado: { valor: { número: "42" }, posição: 1 },
+  },
+  {
+    função: tipo("texto"),
+    argumento: {
+      entrada: [{ tipo: "número", valor: "42" }],
+      posição: 0,
+    },
+    retorno_esperado: { erro: "texto", posição: 0 },
+  },
+  {
+    função: tipo("identificador"),
+    argumento: { entrada: [], posição: 0 },
+    retorno_esperado: { erro: "identificador", posição: 0 },
+  },
+  {
+    função: tipo("operador"),
+    argumento: {
+      entrada: [{ tipo: "operador", valor: "=>" }],
+      posição: 0,
+    },
+    retorno_esperado: { valor: { operador: "=>" }, posição: 1 },
   },
 ]
