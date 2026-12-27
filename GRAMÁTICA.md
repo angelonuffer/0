@@ -12,7 +12,7 @@ A análise léxica reconhece os seguintes tipos:
 | `texto` | `"abc"` |
 | `modelo_texto` | `` `abc` ``, `` `Olá ${nome}` `` |
 | `identificador` | `x`, `lista_1`, `_interno` |
-| `operador` | `=>`, `>=`, `<=`, `==`, `!=`, `&&`, `\|\|`, `\|`, `\|>`, `+`, `*`, `/`, `>`, `<`, `!`, `-` |
+| `operador` | `=>`, `>=`, `<=`, `==`, `!=`, `&&`, `\|\|`, `\|`, `\|>`, `+`, `*`, `/`, `>`, `<`, `!`, `-`, `?` |
 | `pontuação` | `...`, `[`, `]`, `{`, `}`, `(`, `)`, `;`, `:`, `#`, `$`, `=`, `@`, `\|` |
 
 Os símbolos são reconhecidos antes de identificadores e números conforme a ordem das regras léxicas. Espaços em branco e comentários não geram tokens.
@@ -361,8 +361,10 @@ A linguagem usa os seguintes operadores:
 | `!=` | desigualdade |
 | `&&` | conjunção |
 | `\|\|` | disjunção |
+| `? :` | seleção ternária |
 
-Os operadores são associados da esquerda para a direita.
+Os operadores binários são associados da esquerda para a direita.
+O operador ternário `? :` é associado da direita para a esquerda.
 
 ### 8.3 Precedência
 
@@ -375,7 +377,8 @@ Da maior para a menor precedência:
 5. `==`, `!=`
 6. `&&`
 7. `||`
-8. Funções
+8. `? :`
+9. Funções
 
 Exemplo:
 
@@ -395,6 +398,18 @@ A conjunção e a disjunção têm comportamento curto-circuitado:
 - Quando necessário, `||` produz o valor da esquerda.
 
 Operações não finitas não são resolvidas para números JavaScript especiais; permanecem como operações ou blocos sintáticos, conforme o contexto.
+
+O operador ternário usa a forma `condição ? resultado_verdadeiro : resultado_falso`.
+Ele é associado à direita: `a ? b : c ? d : e` equivale a
+`a ? b : (c ? d : e)`. Apenas o ramo selecionado é avaliado.
+
+Exemplos:
+
+```0
+1 ? "verdadeiro" : "falso"
+0 ? "verdadeiro" : "falso"
+1 ? 0 ? "aninhado" : "meio" : "final"
+```
 
 ## 9. Valores especiais
 

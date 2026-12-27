@@ -1,4 +1,4 @@
-import { alternativa, encadeamento, esquerda, fim, mapear, opcional, prever, repetição, sequência, símbolo, tipo } from "./dialeto.js"
+import { alternativa, encadeamento, esquerda, fim, mapear, mesma_linha, opcional, prever, repetição, sequência, símbolo, tipo } from "./dialeto.js"
 
 let expressão
 let unário
@@ -229,6 +229,89 @@ const pipeline = encadeamento(
   ),
 )
 
+const aplicação_sem_fatia = encadeamento(
+  unário,
+  função => mapear(
+    repetição(mesma_linha(unário)),
+    argumentos => argumentos.reduce(
+      (função, argumento) => ({ aplicação: { função, argumento } }),
+      função,
+    ),
+  ),
+)
+
+const produto_sem_fatia = operações(aplicação_sem_fatia, ["*", "/"])
+const soma_sem_fatia = operações(produto_sem_fatia, ["+", "-"])
+const comparação_sem_fatia = operações(soma_sem_fatia, [">", ">=", "<", "<="])
+const igualdade_sem_fatia = operações(comparação_sem_fatia, ["==", "!="])
+const conjunção_sem_fatia = operações(igualdade_sem_fatia, ["&&"])
+const expressão_com_operadores_sem_fatia = operações(conjunção_sem_fatia, ["||"])
+
+const pipeline_sem_fatia = encadeamento(
+  expressão_com_operadores_sem_fatia,
+  esquerda => mapear(
+    repetição(sequência(
+      alternativa(...["|>"].map(símbolo)),
+      expressão_com_operadores_sem_fatia,
+    )),
+    etapas => etapas.reduce(
+      (valor, [, direita]) => ({ aplicação: { função: direita, argumento: valor } }),
+      esquerda,
+    ),
+  ),
+)
+
+let ternário_sem_fatia
+const expressão_diferida_sem_fatia = estado => ternário_sem_fatia(estado)
+
+ternário_sem_fatia = encadeamento(
+  pipeline_sem_fatia,
+  condição => mapear(
+    opcional(
+      sequência(
+        símbolo("?"),
+        expressão_diferida_sem_fatia,
+        símbolo(":"),
+        expressão_diferida_sem_fatia,
+      ),
+      undefined,
+    ),
+    resultado => resultado === undefined
+      ? condição
+      : {
+        ternário: {
+          condição,
+          verdadeiro: resultado[1],
+          falso: resultado[3],
+        },
+      },
+  ),
+)
+
+const ternário = encadeamento(
+  pipeline,
+  condição => mapear(
+    opcional(
+      sequência(
+        símbolo("?"),
+        expressão_diferida_sem_fatia,
+        símbolo(":"),
+        expressão_diferida_sem_fatia,
+      ),
+      undefined,
+    ),
+    resultado => resultado === undefined
+      ? condição
+      : {
+        ternário: {
+          condição,
+          verdadeiro: resultado[1],
+          falso: resultado[3],
+        },
+      },
+  ),
+)
+
 const guarda = mapear(
   sequência(
     símbolo("|"),
@@ -343,7 +426,7 @@ const função = mapear(
 expressão = prever(
   sequência(parâmetro_da_função, símbolo("=>")),
   função,
-  pipeline,
+  ternário,
 )
 
 const elemento_do_bloco = alternativa(associação, expressão)

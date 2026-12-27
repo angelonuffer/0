@@ -3,6 +3,13 @@ export const item = ({ entrada, posição }) => {
   return { valor: entrada[posição], posição: posição + 1 }
 }
 
+export const observar = deslocamento => ({ entrada, posição }) => {
+  return {
+    valor: entrada[posição + deslocamento],
+    posição,
+  }
+}
+
 const posição = ({ posição }) => ({
   valor: posição,
   posição,
@@ -215,6 +222,16 @@ export const prever = (condição, analisador_se, analisador_senão) => estado =
   const satisfeita = ! resultado.erro && Boolean(resultado.valor)
   return (satisfeita ? analisador_se : analisador_senão)(estado)
 }
+
+export const mesma_linha = analisador => encadeamento(
+  sequência(observar(-1), observar(0)),
+  ([anterior, próximo]) => anterior === undefined
+    || próximo === undefined
+    || próximo.linha !== anterior.linha
+    || próximo.modelo_texto?.startsWith("}")
+    ? falha("mesma linha")
+    : analisador,
+)
 
 export const tipo = tipo => encadeamento(
   posição,
