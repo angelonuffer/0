@@ -192,18 +192,13 @@ const fatia_iniciada = alternativa(
 const aplicação = encadeamento(
   unário,
   função => mapear(
-    repetição(estado => {
-      const linha = estado.entrada[estado.posição - 1]?.linha
-      const próximo = estado.entrada[estado.posição]
-      if (próximo?.linha !== linha || próximo?.modelo_texto?.startsWith("}")) {
-        return { erro: "aplicação", posição: estado.posição }
-      }
-      return prever(
+    repetição(mesma_linha(
+      prever(
         fatia_iniciada,
         fatia,
         unário,
-      )(estado)
-    }),
+      ),
+    )),
     argumentos => argumentos.reduce(
       (função, argumento) => ({ aplicação: { função, argumento } }),
       função,
