@@ -281,6 +281,24 @@ disponíveis no corpo da função:
 { nome: apelido ; perfil: { ativo } } => apelido
 ```
 
+Uma propriedade `...nome` no final captura as propriedades restantes:
+
+```0
+{ nome ; ...resto } => resto
+```
+
+O parâmetro também pode desestruturar uma lista pela posição:
+
+```0
+[ primeiro ; segundo ] => segundo
+```
+
+Um elemento `...nome` no final captura os elementos restantes da lista:
+
+```0
+[ primeiro ; ...restantes ] => restantes
+```
+
 O corpo pode ser uma expressão simples:
 
 ```0

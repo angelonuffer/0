@@ -21,6 +21,52 @@ export default [
   }),
   ...teste({
     entrada: bloco(`
+      ({ nome ; ...resto } => resto) { nome: "Alice" ; idade: 42 }
+    `),
+    valor: {
+      objeto: {
+        idade: 42,
+      },
+    },
+  }),
+  ...teste({
+    entrada: bloco(`
+      ([ primeiro ; segundo ] => segundo) [ 10 ; 20 ]
+    `),
+    valor: 20,
+  }),
+  ...teste({
+    entrada: bloco(`
+      ([ primeiro ; segundo ; ...restantes ] => restantes) [ 10 ; 20 ; 30 ; 40 ]
+    `),
+    valor: [30, 40],
+  }),
+  ...teste({
+    entrada: bloco(`
+      ([ primeiro ; ...restantes ; segundo ] => segundo) [ 10 ; 20 ; 30 ]
+    `),
+    erro: bloco(`
+      testar.js
+      1: ([ primeiro ; ...restantes ; segundo ] => segundo) [ 10 ; 20 ; 30 ]
+                                                ^ 40
+      Erro de sintaxe. Esperava:
+        ")"
+    `),
+  }),
+  ...teste({
+    entrada: bloco(`
+      ({ nome ; ...resto ; idade } => resto) { nome: "Alice" ; idade: 42 }
+    `),
+    erro: bloco(`
+      testar.js
+      1: ({ nome ; ...resto ; idade } => resto) { nome: "Alice" ; idade: 42 }
+                 ^ 9
+      Erro de sintaxe. Esperava:
+        ":"
+    `),
+  }),
+  ...teste({
+    entrada: bloco(`
       $ dobrar = x => x * 2
       3 |> dobrar
     `),
