@@ -4,8 +4,12 @@ let expressão
 let unário
 let átomo
 let parâmetro_da_função
+let ramo_sem_fatia
+let ternário_sem_fatia
 
 const expressão_diferida = estado => expressão(estado)
+const expressão_diferida_sem_fatia = estado => ternário_sem_fatia(estado)
+const ramo_sem_fatia_diferida = estado => ramo_sem_fatia(estado)
 
 const operações = (analisador, operadores) => encadeamento(
   analisador,
@@ -256,18 +260,15 @@ const pipeline_sem_fatia = encadeamento(
   ),
 )
 
-let ternário_sem_fatia
-const expressão_diferida_sem_fatia = estado => ternário_sem_fatia(estado)
-
 ternário_sem_fatia = encadeamento(
   pipeline_sem_fatia,
   condição => mapear(
     opcional(
       sequência(
         símbolo("?"),
-        expressão_diferida_sem_fatia,
+        ramo_sem_fatia_diferida,
         símbolo(":"),
-        expressão_diferida_sem_fatia,
+        ramo_sem_fatia_diferida,
       ),
       undefined,
     ),
@@ -289,9 +290,9 @@ const ternário = encadeamento(
     opcional(
       sequência(
         símbolo("?"),
-        expressão_diferida_sem_fatia,
+        ramo_sem_fatia_diferida,
         símbolo(":"),
-        expressão_diferida_sem_fatia,
+        ramo_sem_fatia_diferida,
       ),
       undefined,
     ),
@@ -416,6 +417,12 @@ const função = mapear(
   ([parâmetro, , corpo]) => ({
     função: { parâmetro, corpo },
   }),
+)
+
+ramo_sem_fatia = prever(
+  sequência(parâmetro_da_função, símbolo("=>")),
+  função,
+  expressão_diferida_sem_fatia,
 )
 
 expressão = prever(

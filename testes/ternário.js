@@ -46,4 +46,20 @@ export default [
     entrada: "1 ? 2 + 3 : 4 + 5",
     valor: 5,
   }),
+  ...teste({
+    entrada: '"texto" ? 10 : 20',
+    valor: 10,
+  }),
+  ...teste({
+    entrada: '"" ? 10 : 20',
+    valor: 20,
+  }),
+  ...teste({
+    entrada: "[1] ? 10 : 20",
+    valor: 10,
+  }),
+  ...teste({
+    entrada: "1 ? (x => x) 4 : 20",
+    valor: 4,
+  }),
 ]
