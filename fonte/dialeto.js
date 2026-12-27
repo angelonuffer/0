@@ -245,11 +245,3 @@ export const tipo = tipo => encadeamento(
     () => ({ entrada }) => falha(tipo)({ entrada, posição: início }),
   ),
 )
-
-export const fim = ({ entrada, posição }) => {
-  if (posição !== entrada.length) return { erro: "fim da entrada", posição }
-  return {
-    valor: undefined,
-    posição: entrada[posição - 1]?.fim ?? posição,
-  }
-}
