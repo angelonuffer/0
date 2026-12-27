@@ -215,6 +215,23 @@ const transformar = (árvore, ambiente = new Map()) => {
     return { ...árvore, aplicação: { função, argumento } }
   }
 
+  if (árvore.ternário) {
+    const condição = transformar(árvore.ternário.condição, ambiente)
+    if (!é_constante(condição)) {
+      return {
+        ternário: {
+          condição,
+          verdadeiro: árvore.ternário.verdadeiro,
+          falso: árvore.ternário.falso,
+        },
+      }
+    }
+    return transformar(
+      condição ? árvore.ternário.verdadeiro : árvore.ternário.falso,
+      ambiente,
+    )
+  }
+
   if (árvore.operação) {
     const operação = árvore.operação
     if (operação.esquerda === undefined) {

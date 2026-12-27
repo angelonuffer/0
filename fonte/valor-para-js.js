@@ -107,6 +107,11 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false)
     return topo ? instruções : `(()=>{${instruções}})()`
   }
 
+  if (árvore?.ternário) {
+    const { condição, verdadeiro, falso } = árvore.ternário
+    return `${converter(condição, false)}?${converter(verdadeiro, false)}:${converter(falso, false)}`
+  }
+
   if (árvore?.operação) {
     const { operador, esquerda, direita } = árvore.operação
     const contexto_condicional = condição && ["!", "&&", "||"].includes(operador)

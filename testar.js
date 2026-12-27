@@ -14,6 +14,7 @@ import léxico from "./testes/léxico.js"
 import simplificação from "./testes/simplificação.js"
 import cli from "./testes/cli.js"
 import dialeto from "./testes/dialeto.js"
+import ternário from "./testes/ternário.js"
 
 const resultado = await testar([
   ...dialeto,
@@ -31,6 +32,7 @@ const resultado = await testar([
   ...léxico,
   ...simplificação,
   ...cli,
+  ...ternário,
 ])
 
 process.stdout.write(resultado.saída + "\n")
