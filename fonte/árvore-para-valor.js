@@ -1,4 +1,11 @@
 const é_constante = valor => typeof valor === "number" || typeof valor === "boolean"
+const é_condição_constante = valor =>
+  typeof valor === "number"
+  || typeof valor === "boolean"
+  || typeof valor === "string"
+  || Array.isArray(valor)
+  || valor?.objeto !== undefined
+  || valor?.função !== undefined
 
 export const símbolo_do_carregador = Symbol("carregador de módulo")
 
@@ -217,7 +224,7 @@ const transformar = (árvore, ambiente = new Map()) => {
 
   if (árvore.ternário) {
     const condição = transformar(árvore.ternário.condição, ambiente)
-    if (!é_constante(condição)) {
+    if (!é_condição_constante(condição)) {
       return {
         ternário: {
           condição,
