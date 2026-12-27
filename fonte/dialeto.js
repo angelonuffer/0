@@ -113,14 +113,6 @@ export const opcional = (analisador, valor_padrão) => então(
   )
 )
 
-export const tente = analisador => então(
-  posição,
-  início => senão(
-    analisador,
-    erro => ({ entrada }) => falha(erro)({ entrada, posição: início })
-  )
-)
-
 export const encadeamento = (analisador, continuação) => ({ entrada, posição }) => {
   const resultado_1 = analisador({ entrada, posição })
   if (resultado_1.erro) return resultado_1
