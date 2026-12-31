@@ -2,6 +2,14 @@ import { bloco, teste } from "./comum.js"
 
 export default [
   ...teste({
+    entrada: "([{ dados: [ primeiro ; ...resto ] }] => primeiro) [ { dados: [ 7 ; 8 ] } ]",
+    valor: 7,
+  }),
+  ...teste({
+    entrada: "[ { valor: (x => x) 4 } ; [ 5 ; 6 ] ]",
+    valor: [{ objeto: { valor: 4 } }, [5, 6]],
+  }),
+  ...teste({
     entrada: bloco(`
       ({ nome } => nome) { nome: "Alice" }
     `),

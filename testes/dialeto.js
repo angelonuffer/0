@@ -1,4 +1,4 @@
-import { alternativa, direita, esquerda, então, falha, item, lista, mapear, mesma_linha, observar, opcional, posição, repetição, senão, sequência, sucesso, símbolo, tipo } from "../fonte/dialeto.js"
+import { alternativa, direita, esquerda, então, falha, item, lista, mapear, mesma_linha, observar, opcional, posição, prever, repetição, senão, sequência, sucesso, símbolo, tipo } from "../fonte/dialeto.js"
 
 export default [
   {
@@ -44,6 +44,62 @@ export default [
     ),
     argumento: { entrada: ["a"], posição: 0 },
     retorno_esperado: { valor: ["erro", 1], posição: 1 },
+  },
+  {
+    função: prever(
+      mapear(observar(0), () => true),
+      item,
+      () => { throw new Error("não deve executar") },
+    ),
+    argumento: { entrada: ["ignorado", "a", "b"], posição: 1 },
+    retorno_esperado: { valor: "a", posição: 2 },
+  },
+  {
+    função: prever(
+      mapear(observar(0), () => false),
+      () => { throw new Error("não deve executar") },
+      item,
+    ),
+    argumento: { entrada: ["ignorado", "a", "b"], posição: 1 },
+    retorno_esperado: { valor: "a", posição: 2 },
+  },
+  {
+    função: prever(
+      falha("condição"),
+      () => { throw new Error("não deve executar") },
+      item,
+    ),
+    argumento: { entrada: ["ignorado", "a", "b"], posição: 1 },
+    retorno_esperado: { valor: "a", posição: 2 },
+  },
+  {
+    função: prever(sucesso(true), falha("ramo positivo"), sucesso("negativo")),
+    argumento: { entrada: [], posição: 2 },
+    retorno_esperado: { erro: "ramo positivo", posição: 2 },
+  },
+  {
+    função: prever(
+      mapear(observar(0), () => false),
+      sucesso("positivo"),
+      falha("ramo negativo"),
+    ),
+    argumento: { entrada: ["a"], posição: 0 },
+    retorno_esperado: { erro: "ramo negativo", posição: 0 },
+  },
+  {
+    função: prever(mapear(item, () => true), item, falha("negativo")),
+    argumento: { entrada: ["a", "b"], posição: 0 },
+    retorno_esperado: { valor: "b", posição: 2 },
+  },
+  {
+    função: prever(mapear(item, () => false), falha("positivo"), item),
+    argumento: { entrada: ["a", "b"], posição: 0 },
+    retorno_esperado: { valor: "b", posição: 2 },
+  },
+  {
+    função: prever(então(item, () => falha("condição")), falha("positivo"), item),
+    argumento: { entrada: ["a", "b"], posição: 0 },
+    retorno_esperado: { valor: "b", posição: 2 },
   },
   {
     função: alternativa(),

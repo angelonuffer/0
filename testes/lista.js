@@ -2,6 +2,14 @@ import { bloco, teste } from "./comum.js"
 
 export default [
   ...teste({
+    entrada: "[ 10 ; 20 ; 30 ; 40 ] (1 + 1):3",
+    valor: [30],
+  }),
+  ...teste({
+    entrada: "[ 10 ; 20 ; 30 ] (1 + 1)",
+    valor: 30,
+  }),
+  ...teste({
     entrada: bloco(`
       [ 2 ; 3 ]
     `),

@@ -1,4 +1,4 @@
-import { alternativa, então, esquerda, mapear, mesma_linha, opcional, prever, repetição, sequência, símbolo, tipo } from "./dialeto.js"
+import { alternativa, então, esquerda, mapear, mesma_linha, observar, opcional, prever, repetição, sequência, sucesso, símbolo, tipo } from "./dialeto.js"
 
 const expressão_diferida = estado => expressão(estado)
 const expressão_diferida_sem_fatia = estado => ternário_sem_fatia(estado)
@@ -85,8 +85,8 @@ const modelo_texto_interpolado = mapear(
 
 const modelo_texto = prever(
   mapear(
-    tipo("modelo_texto"),
-    modelo => modelo.modelo_texto.includes("${"),
+    observar(0),
+    token => token?.tipo === "modelo_texto" && token.valor.includes("${"),
   ),
   modelo_texto_interpolado,
   modelo_texto_simples,
@@ -165,13 +165,9 @@ const átomo = alternativa(
 
 const unário = alternativa(prefixo, átomo)
 
-const fatia = mapear(
-  sequência(
-    opcional(unário, undefined),
-    símbolo(":"),
-    opcional(unário, undefined),
-  ),
-  ([início, , fim]) => ({
+const concluir_fatia = início => mapear(
+  sequência(símbolo(":"), opcional(unário, undefined)),
+  ([, fim]) => ({
     fatia: {
       ...(início === undefined
         ? {}
@@ -183,21 +179,22 @@ const fatia = mapear(
   }),
 )
 
-const fatia_iniciada = alternativa(
-  símbolo(":"),
-  sequência(unário, símbolo(":")),
+const argumento = alternativa(
+  concluir_fatia(undefined),
+  então(
+    unário,
+    início => prever(
+      mapear(observar(0), token => token?.valor === ":"),
+      concluir_fatia(início),
+      sucesso(início),
+    ),
+  ),
 )
 
 const aplicação = então(
   unário,
   função => mapear(
-    repetição(mesma_linha(
-      prever(
-        fatia_iniciada,
-        fatia,
-        unário,
-      ),
-    )),
+    repetição(mesma_linha(argumento)),
     argumentos => argumentos.reduce(
       (função, argumento) => ({ aplicação: { função, argumento } }),
       função,
@@ -435,14 +432,50 @@ const função = mapear(
   }),
 )
 
+const após_delimitador = (deslocamento, pilha) => então(
+  observar(deslocamento),
+  token => {
+    if (!token) return sucesso(false)
+    const delimitador = token.pontuação
+    if (delimitador === "...") {
+      return então(
+        sequência(observar(deslocamento + 1), observar(deslocamento + 2)),
+        ([nome, próximo]) => nome?.tipo === "identificador" && próximo?.pontuação === pilha.at(-1)
+          ? após_delimitador(deslocamento + 2, pilha)
+          : sucesso(false),
+      )
+    }
+    if (delimitador === "[" || delimitador === "{") {
+      return após_delimitador(deslocamento + 1, [...pilha, delimitador === "[" ? "]" : "}"])
+    }
+    if (delimitador === "]" || delimitador === "}") {
+      if (pilha.at(-1) !== delimitador) return sucesso(false)
+      if (pilha.length === 1) {
+        return mapear(observar(deslocamento + 1), próximo => próximo?.valor === "=>")
+      }
+      return após_delimitador(deslocamento + 1, pilha.slice(0, -1))
+    }
+    return após_delimitador(deslocamento + 1, pilha)
+  },
+)
+
+const início_de_função = então(
+  observar(0),
+  token => token?.tipo === "identificador"
+    ? mapear(observar(1), próximo => próximo?.valor === "=>")
+    : token?.pontuação === "[" || token?.pontuação === "{"
+      ? após_delimitador(1, [token.pontuação === "[" ? "]" : "}"])
+      : sucesso(false),
+)
+
 const ramo_sem_fatia = prever(
-  sequência(parâmetro_da_função, símbolo("=>")),
+  início_de_função,
   função,
   expressão_diferida_sem_fatia,
 )
 
 const expressão = prever(
-  sequência(parâmetro_da_função, símbolo("=>")),
+  início_de_função,
   função,
   ternário,
 )
