@@ -150,6 +150,34 @@ export default [
   }),
   ...teste({
     entrada: bloco(`
+      2 * (3 + (4 * 5))
+    `),
+    árvore: {
+      operação: {
+        operador: "*",
+        esquerda: { número: "2" },
+        direita: {
+          operação: {
+            operador: "+",
+            esquerda: { número: "3" },
+            direita: {
+              operação: {
+                operador: "*",
+                esquerda: { número: "4" },
+                direita: { número: "5" },
+              },
+              agrupado: true,
+            },
+          },
+          agrupado: true,
+        },
+      },
+    },
+    valor: 46,
+    js: "46",
+  }),
+  ...teste({
+    entrada: bloco(`
       1 + 2 * 3 - 4 / 2
     `),
     js: "5",
