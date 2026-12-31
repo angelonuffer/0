@@ -347,12 +347,11 @@ const bloco_do_corpo_da_função = ({ entrada, posição }) => {
   }
 }
 
-const corpo_da_função = estado => {
-  const próximo = estado.entrada[estado.posição]
-  return próximo?.pontuação === "$" || próximo?.operador === "|"
-    ? bloco_do_corpo_da_função(estado)
-    : expressão_diferida(estado)
-}
+const corpo_da_função = prever(
+  mapear(observar(0), token => token?.valor === "$" || token?.valor === "|"),
+  bloco_do_corpo_da_função,
+  expressão_diferida,
+)
 
 const nome_da_chave = chave =>
   chave.identificador !== undefined
