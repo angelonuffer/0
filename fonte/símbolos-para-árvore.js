@@ -1,4 +1,4 @@
-import { alternativa, então, esquerda, mapear, mesma_linha, observar, opcional, prever, repetição, sequência, sucesso, símbolo, tipo, validar } from "./dialeto.js"
+import { alternativa, então, esquerda, mapear, mesma_linha, observar, opcional, prever, repetição, sequência, sucesso, símbolo, tipo, validar, validar_com_posição } from "./dialeto.js"
 
 const expressão_diferida = estado => expressão(estado)
 const expressão_diferida_sem_fatia = estado => ternário_sem_fatia(estado)
@@ -477,30 +477,31 @@ const expressão = prever(
 
 const elemento_do_bloco = alternativa(associação, expressão_diferida)
 
-const bloco = ({ entrada, posição }) => {
-  const resultado = sequência(
-    elemento_do_bloco,
-    repetição(elemento_do_bloco),
-  )({ entrada, posição })
-  if (resultado.erro) return resultado
-
-  const [primeira, demais] = resultado.valor
-  const elementos = [primeira, ...demais]
-  const última = elementos.at(-1)
-  if (elementos.length > 1 || primeira.associação !== undefined) {
-    if (última.associação !== undefined || última.guarda !== undefined) {
-      return { erro: "expressão final", posição: resultado.posição }
-    }
-  }
-  return {
-    valor: elementos.length === 1
+const bloco = mapear(
+  validar_com_posição(
+    sequência(
+      elemento_do_bloco,
+      repetição(elemento_do_bloco),
+    ),
+    ([primeira, demais], posição_final) => {
+      const elementos = [primeira, ...demais]
+      const última = elementos.at(-1)
+      const exige_expressão_final = elementos.length > 1
+        || primeira.associação !== undefined
+      return !exige_expressão_final
+        || última.associação === undefined && última.guarda === undefined
+    },
+    "expressão final",
+  ),
+  ([primeira, demais]) => {
+    const elementos = [primeira, ...demais]
+    return elementos.length === 1
       && primeira.texto === undefined
       && primeira.modelo_texto === undefined
       ? primeira
-      : { bloco: elementos },
-    posição: resultado.posição,
-  }
-}
+      : { bloco: elementos }
+  },
+)
 
 export const símbolos_para_árvore = estado => {
   let resultado = bloco(estado)

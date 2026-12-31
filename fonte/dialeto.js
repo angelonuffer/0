@@ -138,6 +138,16 @@ export const validar = (analisador, condição, erro) => então(
   valor => condição(valor) ? sucesso(valor) : falha(erro)
 )
 
+export const validar_com_posição = (analisador, validação, erro = "validação") => então(
+  analisador,
+  valor => então(
+    posição,
+    posição_final => validação(valor, posição_final)
+      ? sucesso(valor)
+      : falha(erro),
+  ),
+)
+
 export const repetição = (analisador, separador) => {
   const continuar_sem_separador = valores => então(
     posição,
