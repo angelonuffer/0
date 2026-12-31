@@ -39,6 +39,10 @@ export default [
     erro_execução: 'Parâmetro ausente: chave "nome" em objeto. Padrão: {"objeto":{"nome":"nome"}}',
   }),
   ...teste({
+    entrada: '({ perfil: { nome: apelido } ; ...resto } => apelido) { perfil: { idade: 42 } }',
+    erro_execução: 'Parâmetro ausente: chave "nome" em objeto. Padrão: {"objeto":{"nome":"apelido"}}',
+  }),
+  ...teste({
     entrada: "([ primeiro ; segundo ] => segundo) [ 1 ]",
     erro_execução: 'Parâmetro ausente: índice 1 em lista. Padrão: {"lista":["primeiro","segundo"]}',
   }),

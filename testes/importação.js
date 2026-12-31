@@ -1,8 +1,9 @@
 import { fileURLToPath } from "node:url"
 import { dirname, join } from "node:path"
+import { writeFileSync } from "node:fs"
 import mock_fs from "mock-fs"
 import { bloco, teste } from "./comum.js"
-import { executar_arquivo } from "../fonte/módulo.js"
+import { avaliar, executar_arquivo, executar_arquivo_síncrono } from "../fonte/módulo.js"
 
 const arquivo = fileURLToPath(import.meta.url)
 const diretório = dirname(arquivo)
@@ -27,6 +28,74 @@ const executar_com_fs_mockado = async código => {
 }
 
 export default [
+  {
+    função: async () => {
+      const a = join(diretório, "ciclo-a.0")
+      const b = join(diretório, "ciclo-b.0")
+      mock_fs({
+        [diretório]: {
+          "ciclo-a.0": '@ "./ciclo-b"',
+          "ciclo-b.0": '@ "./sub/../ciclo-a.0"',
+        },
+      })
+      try {
+        const mensagens = []
+        for (const executar of [
+          () => executar_arquivo(a),
+          () => executar_arquivo_síncrono(a),
+          () => avaliar('@ "./ciclo-b"', a),
+        ]) {
+          try { await executar() } catch (erro) { mensagens.push(erro.message) }
+        }
+        writeFileSync(b, "21")
+        const recuperado = await executar_arquivo(a)
+        writeFileSync(a, '$ x = @ "./ciclo-b"\n$ y = @ "./ciclo-b"\nx + y')
+        return [...mensagens, recuperado, await executar_arquivo(a)]
+      } finally {
+        mock_fs.restore()
+      }
+    },
+    argumento: undefined,
+    retorno_esperado: [
+      ...Array(3).fill(`Dependência circular de módulos: ${join(diretório, "ciclo-a.0")} -> ${join(diretório, "ciclo-b.0")} -> ${join(diretório, "ciclo-a.0")}`),
+      21,
+      42,
+    ],
+  },
+  {
+    função: async () => {
+      const a = "https://ciclo.exemplo/pasta/a.0"
+      const b = "https://ciclo.exemplo/b.0"
+      const módulos = new Map([
+        [a, '@ "../b"'],
+        [b, '@ "./pasta/a.0"'],
+        ["https://ciclo.exemplo/ok.0", "42"],
+      ])
+      const fetch_original = globalThis.fetch
+      globalThis.fetch = async url => ({
+        ok: módulos.has(String(url)),
+        status: módulos.has(String(url)) ? 200 : 404,
+        statusText: módulos.has(String(url)) ? "OK" : "Not Found",
+        text: async () => módulos.get(String(url)),
+      })
+      mock_fs({})
+      try {
+        const mensagens = []
+        for (let i = 0; i < 2; i++) {
+          try { await executar_arquivo(a) } catch (erro) { mensagens.push(erro.message) }
+        }
+        return [...mensagens, await executar_arquivo("https://ciclo.exemplo/ok.0")]
+      } finally {
+        mock_fs.restore()
+        globalThis.fetch = fetch_original
+      }
+    },
+    argumento: undefined,
+    retorno_esperado: [
+      ...Array(2).fill("Dependência circular de módulos: https://ciclo.exemplo/pasta/a.0 -> https://ciclo.exemplo/b.0 -> https://ciclo.exemplo/pasta/a.0"),
+      42,
+    ],
+  },
   {
     função: async () => {
       try {
