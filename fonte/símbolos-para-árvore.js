@@ -1,4 +1,4 @@
-import { alternativa, então, esquerda, mapear, mesma_linha, observar, opcional, prever, repetição, sequência, sucesso, símbolo, tipo, validar, validar_com_posição } from "./dialeto.js"
+import { alternativa, então, esquerda, exigir_fim_da_entrada, mapear, mapear_posição_para_código, mesma_linha, observar, opcional, prever, repetição, sequência, sucesso, símbolo, tipo, validar, validar_com_posição } from "./dialeto.js"
 
 const expressão_diferida = estado => expressão(estado)
 const expressão_diferida_sem_fatia = estado => ternário_sem_fatia(estado)
@@ -503,31 +503,6 @@ const bloco = mapear(
   },
 )
 
-export const símbolos_para_árvore = estado => {
-  let resultado = bloco(estado)
-  if (!resultado.erro && resultado.posição === estado.entrada.length) {
-    return {
-      valor: resultado.valor,
-      posição: estado.entrada.fim_da_entrada
-        ?? estado.entrada.at(-1)?.fim
-        ?? estado.posição,
-    }
-  }
-  if (!resultado.erro) {
-    resultado = {
-      erro: "fim da entrada",
-      posição: resultado.posição,
-    }
-  }
-
-  const tokens = estado.entrada
-  const posição_no_código = tokens[resultado.posição]?.início
-    ?? tokens.fim_da_entrada
-    ?? tokens.at(-1)?.fim
-    ?? estado.posição
-
-  return {
-    ...resultado,
-    posição: posição_no_código,
-  }
-}
+export const símbolos_para_árvore = mapear_posição_para_código(
+  exigir_fim_da_entrada(bloco),
+)

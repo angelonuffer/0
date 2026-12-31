@@ -15,9 +15,11 @@ import simplificação from "./testes/simplificação.js"
 import cli from "./testes/cli.js"
 import dialeto from "./testes/dialeto.js"
 import ternário from "./testes/ternário.js"
+import símbolos_para_árvore from "./testes/símbolos-para-árvore.js"
 
 const resultado = await testar([
   ...dialeto,
+  ...símbolos_para_árvore,
   ...aritmética,
   ...comparação,
   ...lógica,

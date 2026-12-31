@@ -148,6 +148,28 @@ export const validar_com_posição = (analisador, validação, erro = "validaç�
   ),
 )
 
+export const exigir_fim_da_entrada = analisador => então(
+  analisador,
+  valor => prever(
+    mapear(observar(0), token => token === undefined),
+    sucesso(valor),
+    falha("fim da entrada"),
+  ),
+)
+
+export const mapear_posição_para_código = analisador => estado => {
+  const resultado = analisador(estado)
+  const posição_no_código = estado.entrada[resultado.posição]?.início
+    ?? estado.entrada.fim_da_entrada
+    ?? estado.entrada.at(-1)?.fim
+    ?? estado.posição
+
+  return {
+    ...resultado,
+    posição: posição_no_código,
+  }
+}
+
 export const repetição = (analisador, separador) => {
   const continuar_sem_separador = valores => então(
     posição,
