@@ -90,21 +90,29 @@ export const símbolo = texto => {
   )
 }
 
-export const lista = (analisador) => ({ entrada, posição }) => {
-  const resultado_1 = analisador({ entrada, posição })
-  if (resultado_1.posição <= posição) return {
-    valor: [],
+export const lista = analisador => {
+  const continuar = valores => então(
     posição,
-  }
-  const prosseguir = posição => {
-    const resultado_2 = lista(analisador)({ entrada, posição })
-    if (resultado_2.posição <= posição) return { valor: [resultado_1.valor], posição: resultado_1.posição }
-    return {
-      valor: [resultado_1.valor, ...resultado_2.valor],
-      posição: resultado_2.posição,
-    }
-  }
-  return prosseguir(resultado_1.posição)
+    início => senão(
+      então(
+        analisador,
+        valor => então(
+          posição,
+          fim => fim <= início
+            ? sucesso(valores)
+            : continuar([...valores, valor])
+        )
+      ),
+      erro => então(
+        posição,
+        fim => fim > início
+          ? falha(erro)
+          : sucesso(valores)
+      )
+    )
+  )
+
+  return continuar([])
 }
 
 export const opcional = (analisador, valor_padrão) => então(
