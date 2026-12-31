@@ -1,4 +1,4 @@
-import { alternativa, então, esquerda, mapear, mesma_linha, observar, opcional, prever, repetição, sequência, sucesso, símbolo, tipo } from "./dialeto.js"
+import { alternativa, então, esquerda, mapear, mesma_linha, observar, opcional, prever, repetição, sequência, sucesso, símbolo, tipo, validar } from "./dialeto.js"
 
 const expressão_diferida = estado => expressão(estado)
 const expressão_diferida_sem_fatia = estado => ternário_sem_fatia(estado)
@@ -328,24 +328,20 @@ const elemento_do_corpo_da_função = alternativa(
   expressão_diferida,
 )
 
-const bloco_do_corpo_da_função = ({ entrada, posição }) => {
-  const resultado = sequência(
-    elemento_do_corpo_da_função,
-    repetição(elemento_do_corpo_da_função),
-  )({ entrada, posição })
-  if (resultado.erro) return resultado
-
-  const [primeira, demais] = resultado.valor
-  const elementos = [primeira, ...demais]
-  const última = elementos.at(-1)
-  if (última.associação !== undefined || última.guarda !== undefined) {
-    return { erro: "expressão final", posição: resultado.posição }
-  }
-  return {
-    valor: { bloco: elementos },
-    posição: resultado.posição,
-  }
-}
+const bloco_do_corpo_da_função = validar(
+  mapear(
+    sequência(
+      elemento_do_corpo_da_função,
+      repetição(elemento_do_corpo_da_função),
+    ),
+    ([primeira, demais]) => ({ bloco: [primeira, ...demais] }),
+  ),
+  ({ bloco }) => {
+    const última = bloco.at(-1)
+    return última.associação === undefined && última.guarda === undefined
+  },
+  "expressão final",
+)
 
 const corpo_da_função = prever(
   mapear(observar(0), token => token?.valor === "$" || token?.valor === "|"),
