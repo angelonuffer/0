@@ -14,6 +14,37 @@ export const símbolo_limite_recursão = Symbol("limite de recursão")
 const nomes_de_funções = new WeakMap()
 const limite_padrão_de_recursão = 512
 
+export class ErroDeExecução extends Error {}
+
+const é_simbólico = valor => valor !== null
+  && typeof valor === "object"
+  && !Array.isArray(valor)
+  && valor.objeto === undefined
+  && valor.função === undefined
+
+const descrever_valor = valor => {
+  const tipo = valor === undefined ? "ausente"
+    : valor === null ? "nulo"
+      : Array.isArray(valor) ? "lista"
+        : valor?.objeto !== undefined ? "objeto"
+          : valor?.função !== undefined ? "função"
+            : typeof valor === "number" ? "número"
+              : typeof valor === "string" ? "texto"
+                : typeof valor === "boolean" ? "booleano"
+                  : typeof valor
+  if (valor !== null && typeof valor === "object") return tipo
+  return `${tipo} (${JSON.stringify(valor) ?? String(valor)})`
+}
+
+const transformar_parcialmente = (árvore, ambiente) => {
+  try {
+    return transformar(árvore, ambiente)
+  } catch (erro) {
+    if (erro instanceof ErroDeExecução) return árvore
+    throw erro
+  }
+}
+
 const registrar_nome_da_função = (valor, nome) => {
   if (valor?.função !== undefined) nomes_de_funções.set(valor, nome)
   return valor
@@ -56,15 +87,23 @@ const criar_escopo_do_parâmetro = (padrão, argumento, escopo) => {
       avaliada: true,
       valor: argumento,
     })
-    return
+    return true
   }
-  if (padrão?.objeto !== undefined && argumento?.objeto !== undefined) {
+  if (é_simbólico(argumento)) return false
+  if (padrão?.objeto !== undefined) {
+    if (argumento?.objeto === undefined) {
+      throw new ErroDeExecução(`Parâmetro espera objeto, recebeu ${descrever_valor(argumento)}. Padrão: ${JSON.stringify(padrão)}`)
+    }
+    if (argumento.membros !== undefined) return false
     for (const [chave, padrão_da_chave] of Object.entries(padrão.objeto)) {
-      criar_escopo_do_parâmetro(
+      if (!Object.hasOwn(argumento.objeto, chave)) {
+        throw new ErroDeExecução(`Parâmetro ausente: chave ${JSON.stringify(chave)} em objeto. Padrão: ${JSON.stringify(padrão)}`)
+      }
+      if (!criar_escopo_do_parâmetro(
         padrão_da_chave,
         argumento.objeto[chave],
         escopo,
-      )
+      )) return false
     }
     if (padrão.resto !== undefined) {
       const propriedades_restantes = Object.fromEntries(
@@ -76,22 +115,31 @@ const criar_escopo_do_parâmetro = (padrão, argumento, escopo) => {
         valor: { objeto: propriedades_restantes },
       })
     }
+    return true
   }
-  if (padrão?.lista !== undefined && Array.isArray(argumento)) {
-    padrão.lista.forEach((padrão_do_elemento, índice) => {
-      criar_escopo_do_parâmetro(
+  if (padrão?.lista !== undefined) {
+    if (!Array.isArray(argumento)) {
+      throw new ErroDeExecução(`Parâmetro espera lista, recebeu ${descrever_valor(argumento)}. Padrão: ${JSON.stringify(padrão)}`)
+    }
+    for (const [índice, padrão_do_elemento] of padrão.lista.entries()) {
+      if (índice >= argumento.length || !Object.hasOwn(argumento, índice)) {
+        throw new ErroDeExecução(`Parâmetro ausente: índice ${índice} em lista. Padrão: ${JSON.stringify(padrão)}`)
+      }
+      if (!criar_escopo_do_parâmetro(
         padrão_do_elemento,
         argumento[índice],
         escopo,
-      )
-    })
+      )) return false
+    }
     if (padrão.resto !== undefined) {
       escopo.set(padrão.resto, {
         avaliada: true,
         valor: argumento.slice(padrão.lista.length),
       })
     }
+    return true
   }
+  return false
 }
 
 const valor_literal = (árvore, ambiente) => {
@@ -150,7 +198,7 @@ const transformar = (árvore, ambiente = new Map()) => {
     return {
       função: {
         ...árvore.função,
-        corpo: transformar(árvore.função.corpo, ambiente_da_função),
+        corpo: transformar_parcialmente(árvore.função.corpo, ambiente_da_função),
         ambiente,
       },
     }
@@ -241,8 +289,8 @@ const transformar = (árvore, ambiente = new Map()) => {
                 guarda: {
                   ...(guarda.condição === undefined
                     ? {}
-                    : { condição: transformar(guarda.condição, escopo) }),
-                  corpo: transformar(guarda.corpo, escopo),
+                    : { condição: transformar_parcialmente(guarda.condição, escopo) }),
+                  corpo: transformar_parcialmente(guarda.corpo, escopo),
                 },
               })),
               ...(alternativa ? [alternativa] : []),
@@ -275,14 +323,26 @@ const transformar = (árvore, ambiente = new Map()) => {
       }
       try {
         const escopo = criar_estado_de_recursão(função.função.ambiente)
-        criar_escopo_do_parâmetro(função.função.parâmetro, argumento, escopo)
+        if (!criar_escopo_do_parâmetro(função.função.parâmetro, argumento, escopo)) {
+          return { ...árvore, aplicação: { função, argumento } }
+        }
         if (estado) escopo.set(símbolo_estado_recursão, estado)
         return transformar(função.função.corpo, escopo)
       } finally {
         if (estado) estado.profundidade -= 1
       }
     }
-    if (função?.objeto !== undefined && typeof argumento === "string") {
+    if (função?.objeto !== undefined) {
+      if (é_simbólico(argumento)) {
+        return { ...árvore, aplicação: { função, argumento } }
+      }
+      if (typeof argumento !== "string") {
+        throw new ErroDeExecução(`Chave inválida para objeto: ${descrever_valor(argumento)}. AST: ${JSON.stringify(árvore)}`)
+      }
+      if (função.membros !== undefined) return { ...árvore, aplicação: { função, argumento } }
+      if (!Object.hasOwn(função.objeto, argumento)) {
+        throw new ErroDeExecução(`Chave inexistente em objeto: ${descrever_valor(argumento)}. AST: ${JSON.stringify(árvore)}`)
+      }
       return função.objeto[argumento]
     }
     if ((typeof função === "string" || Array.isArray(função))
@@ -293,10 +353,24 @@ const transformar = (árvore, ambiente = new Map()) => {
       const fim = argumento.fatia.fim === undefined
         ? undefined
         : transformar(argumento.fatia.fim, ambiente)
+      if (é_simbólico(início) || é_simbólico(fim)) {
+        return { ...árvore, aplicação: { função, argumento: { fatia: { início, fim } } } }
+      }
       return função.slice(início, fim)
     }
-    if ((typeof função === "string" || Array.isArray(função)) && typeof argumento === "number") {
+    if (typeof função === "string" || Array.isArray(função)) {
+      if (é_simbólico(argumento)) return { ...árvore, aplicação: { função, argumento } }
+      const tipo = Array.isArray(função) ? "lista" : "texto"
+      if (!Number.isInteger(argumento) || argumento < 0) {
+        throw new ErroDeExecução(`Índice inválido para ${tipo}: ${descrever_valor(argumento)}. AST: ${JSON.stringify(árvore)}`)
+      }
+      if (argumento >= função.length) {
+        throw new ErroDeExecução(`Índice fora dos limites para ${tipo}: ${descrever_valor(argumento)}. AST: ${JSON.stringify(árvore)}`)
+      }
       return função[argumento]
+    }
+    if (!é_simbólico(função)) {
+      throw new ErroDeExecução(`Aplicação de valor não aplicável: ${descrever_valor(função)}. AST: ${JSON.stringify(árvore)}`)
     }
     return { ...árvore, aplicação: { função, argumento } }
   }
@@ -415,7 +489,7 @@ export const árvore_para_valor = (árvore, ambiente = new Map()) =>
 
 export const aplicar_função = (função, argumento) => {
   if (função?.função?.parâmetro === undefined) {
-    throw new Error("A expressão final do módulo não é uma função")
+    throw new ErroDeExecução(`A expressão final do módulo não é uma função: ${descrever_valor(função)}`)
   }
 
   const escopo = criar_estado_de_recursão(função.função.ambiente)
@@ -428,8 +502,10 @@ export const aplicar_função = (função, argumento) => {
       `Recursão excedeu o limite de ${estado.limite} aplicações na função "${nome}"`,
     )
   }
-  criar_escopo_do_parâmetro(função.função.parâmetro, argumento, escopo)
   try {
+    if (!criar_escopo_do_parâmetro(função.função.parâmetro, argumento, escopo)) {
+      return { aplicação: { função, argumento } }
+    }
     return transformar(função.função.corpo, escopo)
   } finally {
     estado.profundidade -= 1

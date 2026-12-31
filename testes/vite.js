@@ -24,6 +24,13 @@ const transformar_com_fs_mockado = (código, id) => {
 
 export default [
   {
+    função: código => {
+      try { transformar(código) } catch (erro) { return erro.message }
+    },
+    argumento: "1 2",
+    retorno_esperado: 'Módulo /projeto/módulo.0: Aplicação de valor não aplicável: número (1). AST: {"aplicação":{"função":{"número":"1"},"argumento":{"número":"2"}}}',
+  },
+  {
     função: transformar,
     argumento: "2 + 3",
     retorno_esperado: "export default 5",

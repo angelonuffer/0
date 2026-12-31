@@ -29,6 +29,17 @@ const executar_com_fs_mockado = async código => {
 export default [
   {
     função: async () => {
+      try {
+        await executar_com_fs_mockado('[ 1 ] 2')
+      } catch (erro) {
+        return erro.message
+      }
+    },
+    argumento: undefined,
+    retorno_esperado: `Módulo ${join(diretório, "módulo.0")}: Índice fora dos limites para lista: número (2). AST: {"aplicação":{"função":{"lista":[{"número":"1"}]},"argumento":{"número":"2"}}}`,
+  },
+  {
+    função: async () => {
       const fetch_original = globalThis.fetch
       const módulos = new Map([
         ["https://exemplo.com/pasta/a.0", '$ valor = @ "b.0"\nvalor 3'],

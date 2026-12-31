@@ -3,7 +3,7 @@ import { dirname, extname, resolve, isAbsolute } from "node:path"
 import { fileURLToPath } from "node:url"
 import { código_para_símbolos } from "./código-para-símbolos.js"
 import { símbolos_para_árvore } from "./símbolos-para-árvore.js"
-import { árvore_para_valor, símbolo_do_carregador } from "./árvore-para-valor.js"
+import { árvore_para_valor, ErroDeExecução, símbolo_do_carregador } from "./árvore-para-valor.js"
 import { formatar_erro } from "./erro.js"
 
 const extensões_de_módulo_em_cache = new Map()
@@ -165,7 +165,14 @@ const criar_ambiente = arquivo =>
 export const avaliar = (código, arquivo) => {
   const árvore = analisar(código, arquivo)
   const ambiente = arquivo === undefined ? new Map() : criar_ambiente(arquivo)
-  return árvore_para_valor(árvore, ambiente)
+  try {
+    return árvore_para_valor(árvore, ambiente)
+  } catch (erro) {
+    if (arquivo !== undefined && erro instanceof ErroDeExecução) {
+      throw new ErroDeExecução(`Módulo ${arquivo}: ${erro.message}`, { cause: erro })
+    }
+    throw erro
+  }
 }
 
 export const executar_arquivo_síncrono = arquivo => {
