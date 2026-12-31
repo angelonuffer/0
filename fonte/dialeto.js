@@ -224,11 +224,10 @@ export const esquerda = (esquerda, direita) => mapear(
   ([valor]) => valor
 )
 
-export const prever = (condição, analisador_se, analisador_senão) => estado => {
-  const resultado = condição(estado)
-  const satisfeita = ! resultado.erro && Boolean(resultado.valor)
-  return (satisfeita ? analisador_se : analisador_senão)(estado)
-}
+export const prever = (condição, analisador_se, analisador_senão) => então(
+  senão(condição, () => sucesso(false)),
+  satisfeita => satisfeita ? analisador_se : analisador_senão,
+)
 
 export const mesma_linha = analisador => então(
   sequência(observar(-1), observar(0)),
@@ -240,15 +239,8 @@ export const mesma_linha = analisador => então(
     : analisador,
 )
 
-export const tipo = tipo => então(
-  posição,
-  início => senão(
-    então(
-      item,
-      token => token.tipo === tipo
-        ? sucesso({ [tipo]: token.valor })
-        : ({ entrada }) => falha(tipo)({ entrada, posição: início }),
-    ),
-    () => ({ entrada }) => falha(tipo)({ entrada, posição: início }),
-  ),
+export const tipo = tipo => prever(
+  mapear(observar(0), token => token?.tipo === tipo),
+  mapear(item, token => ({ [tipo]: token.valor })),
+  falha(tipo),
 )
