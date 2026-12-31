@@ -2,6 +2,27 @@ import { bloco, teste } from "./comum.js"
 
 export default [
   ...teste({
+    entrada: '{ nome: 1 } "idade"',
+    erro_execução: 'Chave inexistente em objeto: texto ("idade"). AST: {"aplicação":{"função":{"objeto":{"nome":{"número":"1"}}},"argumento":{"texto":"\\"idade\\""}}}',
+  }),
+  ...teste({
+    entrada: '{ } "__proto__"',
+    erro_execução: 'Chave inexistente em objeto: texto ("__proto__"). AST: {"aplicação":{"função":{"objeto":{}},"argumento":{"texto":"\\"__proto__\\""}}}',
+  }),
+  ...teste({
+    entrada: "{ } 1",
+    erro_execução: 'Chave inválida para objeto: número (1). AST: {"aplicação":{"função":{"objeto":{}},"argumento":{"número":"1"}}}',
+  }),
+  ...teste({
+    entrada: '{ ...desconhecido } "nome"',
+    valor: {
+      aplicação: {
+        função: { objeto: {}, membros: [{ espalhamento: { identificador: "desconhecido" } }] },
+        argumento: "nome",
+      },
+    },
+  }),
+  ...teste({
     entrada: bloco(`
       { "nome": "Alice" ; "idade": 42 }
     `),

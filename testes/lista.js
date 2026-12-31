@@ -2,6 +2,30 @@ import { bloco, teste } from "./comum.js"
 
 export default [
   ...teste({
+    entrada: "[ 10 ] (0 - 1)",
+    erro_execução: 'Índice inválido para lista: número (-1). AST: {"aplicação":{"função":{"lista":[{"número":"10"}]},"argumento":{"operação":{"operador":"-","esquerda":{"número":"0"},"direita":{"número":"1"}},"agrupado":true}}}',
+  }),
+  ...teste({
+    entrada: '[ 10 ] "0"',
+    erro_execução: 'Índice inválido para lista: texto ("0"). AST: {"aplicação":{"função":{"lista":[{"número":"10"}]},"argumento":{"texto":"\\"0\\""}}}',
+  }),
+  ...teste({
+    entrada: '[ 10 ] desconhecido',
+    valor: { aplicação: { função: [10], argumento: { identificador: "desconhecido" } } },
+  }),
+  ...teste({
+    entrada: '"abc" desconhecido:',
+    valor: { aplicação: { função: "abc", argumento: { fatia: { início: { identificador: "desconhecido" }, fim: undefined } } } },
+  }),
+  ...teste({
+    entrada: "[ 10 ] 1",
+    erro_execução: 'Índice fora dos limites para lista: número (1). AST: {"aplicação":{"função":{"lista":[{"número":"10"}]},"argumento":{"número":"1"}}}',
+  }),
+  ...teste({
+    entrada: '"abc" (3 / 2)',
+    erro_execução: 'Índice inválido para texto: número (1.5). AST: {"aplicação":{"função":{"texto":"\\"abc\\""},"argumento":{"operação":{"operador":"/","esquerda":{"número":"3"},"direita":{"número":"2"}},"agrupado":true}}}',
+  }),
+  ...teste({
     entrada: "[ 10 ; 20 ; 30 ; 40 ] (1 + 1):3",
     valor: [30],
   }),

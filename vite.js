@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs"
 import { basename, dirname, extname } from "node:path"
 import { código_para_símbolos } from "./fonte/código-para-símbolos.js"
 import { símbolos_para_árvore } from "./fonte/símbolos-para-árvore.js"
-import { árvore_para_valor } from "./fonte/árvore-para-valor.js"
+import { árvore_para_valor, ErroDeExecução } from "./fonte/árvore-para-valor.js"
 import { valor_para_js } from "./fonte/valor-para-js.js"
 import { formatar_erro } from "./fonte/erro.js"
 
@@ -68,7 +68,15 @@ export default function vitePlugin0() {
         }))
       }
 
-      const javascript = valor_para_js(árvore_para_valor(sintaxe.valor))
+      let javascript
+      try {
+        javascript = valor_para_js(árvore_para_valor(sintaxe.valor))
+      } catch (erro) {
+        if (erro instanceof ErroDeExecução) {
+          throw new ErroDeExecução(`Módulo ${arquivo}: ${erro.message}`, { cause: erro })
+        }
+        throw erro
+      }
       if (javascript === undefined) {
         throw new Error(`Não foi possível compilar o módulo 0: ${arquivo}`)
       }
