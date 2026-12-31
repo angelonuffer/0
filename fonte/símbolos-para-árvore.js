@@ -1,4 +1,4 @@
-import { alternativa, encadeamento, esquerda, mapear, mesma_linha, opcional, prever, repetição, sequência, símbolo, tipo } from "./dialeto.js"
+import { alternativa, então, esquerda, mapear, mesma_linha, opcional, prever, repetição, sequência, símbolo, tipo } from "./dialeto.js"
 
 const expressão_diferida = estado => expressão(estado)
 const expressão_diferida_sem_fatia = estado => ternário_sem_fatia(estado)
@@ -6,7 +6,7 @@ const ramo_sem_fatia_diferida = estado => ramo_sem_fatia(estado)
 const parâmetro_da_função_diferido = estado => parâmetro_da_função(estado)
 const unário_diferido = estado => unário(estado)
 
-const operações = (analisador, operadores) => encadeamento(
+const operações = (analisador, operadores) => então(
   analisador,
   árvore => mapear(
     repetição(sequência(alternativa(...operadores.map(símbolo)), analisador)),
@@ -34,7 +34,7 @@ const prefixo = alternativa(
     sequência(símbolo("@"), tipo("texto")),
     ([, texto]) => ({ módulo: texto.texto }),
   ),
-  encadeamento(
+  então(
     alternativa(símbolo("!"), símbolo("#")),
     operador => mapear(
       unário_diferido,
@@ -188,7 +188,7 @@ const fatia_iniciada = alternativa(
   sequência(unário, símbolo(":")),
 )
 
-const aplicação = encadeamento(
+const aplicação = então(
   unário,
   função => mapear(
     repetição(mesma_linha(
@@ -212,7 +212,7 @@ const igualdade = operações(comparação, ["==", "!="])
 const conjunção = operações(igualdade, ["&&"])
 const expressão_com_operadores = operações(conjunção, ["||"])
 
-const pipeline = encadeamento(
+const pipeline = então(
   expressão_com_operadores,
   esquerda => mapear(
     repetição(sequência(alternativa(...["|>"].map(símbolo)), expressão_com_operadores)),
@@ -223,7 +223,7 @@ const pipeline = encadeamento(
   ),
 )
 
-const aplicação_sem_fatia = encadeamento(
+const aplicação_sem_fatia = então(
   unário,
   função => mapear(
     repetição(mesma_linha(unário)),
@@ -241,7 +241,7 @@ const igualdade_sem_fatia = operações(comparação_sem_fatia, ["==", "!="])
 const conjunção_sem_fatia = operações(igualdade_sem_fatia, ["&&"])
 const expressão_com_operadores_sem_fatia = operações(conjunção_sem_fatia, ["||"])
 
-const pipeline_sem_fatia = encadeamento(
+const pipeline_sem_fatia = então(
   expressão_com_operadores_sem_fatia,
   esquerda => mapear(
     repetição(sequência(
@@ -255,7 +255,7 @@ const pipeline_sem_fatia = encadeamento(
   ),
 )
 
-const ternário_sem_fatia = encadeamento(
+const ternário_sem_fatia = então(
   pipeline_sem_fatia,
   condição => mapear(
     opcional(
@@ -279,7 +279,7 @@ const ternário_sem_fatia = encadeamento(
   ),
 )
 
-const ternário = encadeamento(
+const ternário = então(
   pipeline,
   condição => mapear(
     opcional(
@@ -367,7 +367,7 @@ const chave_do_objeto = alternativa(
   tipo("texto"),
 )
 
-const membro_do_parâmetro = encadeamento(
+const membro_do_parâmetro = então(
   chave_do_objeto,
   chave => mapear(
     opcional(
