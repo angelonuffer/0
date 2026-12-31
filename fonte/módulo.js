@@ -126,13 +126,21 @@ const pré_carregar_origem = async (arquivo, conjunto = new Set()) => {
 
 const valores_de_módulos_em_cache = new Map()
 
-const executar_url = url => {
+const verificar_ciclo = (módulo, pilha) => {
+  const início = pilha.indexOf(módulo)
+  if (início !== -1) {
+    throw new Error(`Dependência circular de módulos: ${[...pilha.slice(início), módulo].join(" -> ")}`)
+  }
+}
+
+const executar_url = (url, pilha) => {
+  verificar_ciclo(url, pilha)
   if (valores_de_módulos_em_cache.has(url)) return valores_de_módulos_em_cache.get(url)
   const texto = extensões_de_módulo_em_cache.get(url)
   if (texto === null || texto === undefined) {
     throw new Error(`Módulo URL não pré-carregado: ${url}`)
   }
-  const valor = avaliar(texto, url)
+  const valor = avaliar_com_contexto(texto, url, pilha)
   valores_de_módulos_em_cache.set(url, valor)
   return valor
 }
@@ -151,39 +159,50 @@ const analisar = (código, arquivo) => {
   return sintaxe.valor
 }
 
-const criar_ambiente = arquivo =>
+const criar_ambiente = (arquivo, pilha) =>
   new Map([
     [símbolo_do_carregador, caminho => {
       if (arquivo !== undefined && é_url(arquivo)) {
-        return executar_url(resolver_módulo(caminho, arquivo))
+        return executar_url(resolver_módulo(caminho, arquivo), pilha)
       }
       const módulo = resolver_módulo(caminho, arquivo)
-      return é_url(módulo) ? executar_url(módulo) : executar_arquivo_síncrono(módulo)
+      return é_url(módulo) ? executar_url(módulo, pilha) : executar_arquivo_com_contexto(módulo, pilha)
     }],
   ])
 
-export const avaliar = (código, arquivo) => {
-  const árvore = analisar(código, arquivo)
-  const ambiente = arquivo === undefined ? new Map() : criar_ambiente(arquivo)
+const avaliar_com_contexto = (código, arquivo, pilha) => {
+  const módulo = arquivo === undefined ? undefined : é_url(arquivo) ? new URL(arquivo).href : resolve(arquivo)
+  if (módulo !== undefined) {
+    verificar_ciclo(módulo, pilha)
+    pilha.push(módulo)
+  }
   try {
+    const árvore = analisar(código, arquivo)
+    const ambiente = arquivo === undefined ? new Map() : criar_ambiente(arquivo, pilha)
     return árvore_para_valor(árvore, ambiente)
   } catch (erro) {
     if (arquivo !== undefined && erro instanceof ErroDeExecução) {
       throw new ErroDeExecução(`Módulo ${arquivo}: ${erro.message}`, { cause: erro })
     }
     throw erro
+  } finally {
+    if (módulo !== undefined) pilha.pop()
   }
 }
 
-export const executar_arquivo_síncrono = arquivo => {
+export const avaliar = (código, arquivo) => avaliar_com_contexto(código, arquivo, [])
+
+const executar_arquivo_com_contexto = (arquivo, pilha) => {
   const caminho = resolve(arquivo)
-  return avaliar(readFileSync(caminho, "utf8"), caminho)
+  return avaliar_com_contexto(readFileSync(caminho, "utf8"), caminho, pilha)
 }
+
+export const executar_arquivo_síncrono = arquivo => executar_arquivo_com_contexto(arquivo, [])
 
 export const executar_arquivo = async arquivo => {
   if (é_url(arquivo)) {
     await pré_carregar_url(resolver_módulo(arquivo, undefined))
-    return executar_url(resolver_módulo(arquivo, undefined))
+    return executar_url(resolver_módulo(arquivo, undefined), [])
   }
   const caminho = resolve(arquivo)
   await pré_carregar_origem(caminho)

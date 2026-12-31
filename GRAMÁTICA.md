@@ -275,6 +275,9 @@ disponíveis no corpo da função:
 { nome ; idade } => nome
 ```
 
+As propriedades indicadas devem estar presentes no objeto; uma propriedade
+ausente causa um erro de execução, inclusive em padrões aninhados.
+
 É possível renomear uma propriedade ou desestruturar objetos aninhados:
 
 ```0
