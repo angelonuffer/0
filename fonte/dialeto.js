@@ -128,12 +128,6 @@ export const opcional = (analisador, valor_padrão) => então(
   )
 )
 
-export const encadeamento = (analisador, continuação) => ({ entrada, posição }) => {
-  const resultado_1 = analisador({ entrada, posição })
-  if (resultado_1.erro) return resultado_1
-  return continuação(resultado_1.valor)({ entrada, posição: resultado_1.posição })
-}
-
 export const mapear = (analisador, transformação) => então(
   analisador,
   valor => sucesso(transformação(valor))
@@ -236,7 +230,7 @@ export const prever = (condição, analisador_se, analisador_senão) => estado =
   return (satisfeita ? analisador_se : analisador_senão)(estado)
 }
 
-export const mesma_linha = analisador => encadeamento(
+export const mesma_linha = analisador => então(
   sequência(observar(-1), observar(0)),
   ([anterior, próximo]) => anterior === undefined
     || próximo === undefined
@@ -246,10 +240,10 @@ export const mesma_linha = analisador => encadeamento(
     : analisador,
 )
 
-export const tipo = tipo => encadeamento(
+export const tipo = tipo => então(
   posição,
   início => senão(
-    encadeamento(
+    então(
       item,
       token => token.tipo === tipo
         ? sucesso({ [tipo]: token.valor })
