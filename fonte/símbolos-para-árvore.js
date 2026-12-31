@@ -1,15 +1,10 @@
 import { alternativa, encadeamento, esquerda, mapear, mesma_linha, opcional, prever, repetição, sequência, símbolo, tipo } from "./dialeto.js"
 
-let expressão
-let unário
-let átomo
-let parâmetro_da_função
-let ramo_sem_fatia
-let ternário_sem_fatia
-
 const expressão_diferida = estado => expressão(estado)
 const expressão_diferida_sem_fatia = estado => ternário_sem_fatia(estado)
 const ramo_sem_fatia_diferida = estado => ramo_sem_fatia(estado)
+const parâmetro_da_função_diferido = estado => parâmetro_da_função(estado)
+const unário_diferido = estado => unário(estado)
 
 const operações = (analisador, operadores) => encadeamento(
   analisador,
@@ -28,7 +23,7 @@ const operações = (analisador, operadores) => encadeamento(
 const agrupamento = estado => mapear(
   sequência(
     símbolo("("),
-    expressão,
+    expressão_diferida,
     símbolo(")"),
   ),
   ([, árvore]) => ({ ...árvore, agrupado: true }),
@@ -42,7 +37,7 @@ const prefixo = alternativa(
   encadeamento(
     alternativa(símbolo("!"), símbolo("#")),
     operador => mapear(
-      unário,
+      unário_diferido,
       direita => ({
         operação: {
           operador: operador.operador ?? operador.pontuação,
@@ -158,7 +153,7 @@ const objeto = mapear(
   },
 )
 
-átomo = alternativa(
+const átomo = alternativa(
   tipo("identificador"),
   tipo("número"),
   tipo("texto"),
@@ -168,7 +163,7 @@ const objeto = mapear(
   agrupamento,
 )
 
-unário = alternativa(prefixo, átomo)
+const unário = alternativa(prefixo, átomo)
 
 const fatia = mapear(
   sequência(
@@ -260,7 +255,7 @@ const pipeline_sem_fatia = encadeamento(
   ),
 )
 
-ternário_sem_fatia = encadeamento(
+const ternário_sem_fatia = encadeamento(
   pipeline_sem_fatia,
   condição => mapear(
     opcional(
@@ -372,8 +367,6 @@ const chave_do_objeto = alternativa(
   tipo("texto"),
 )
 
-const parâmetro_da_função_diferido = estado => parâmetro_da_função(estado)
-
 const membro_do_parâmetro = encadeamento(
   chave_do_objeto,
   chave => mapear(
@@ -422,7 +415,7 @@ const parâmetro_lista_da_função = mapear(
   }),
 )
 
-parâmetro_da_função = alternativa(
+const parâmetro_da_função = alternativa(
   mapear(
     tipo("identificador"),
     identificador => identificador.identificador,
@@ -442,19 +435,19 @@ const função = mapear(
   }),
 )
 
-ramo_sem_fatia = prever(
+const ramo_sem_fatia = prever(
   sequência(parâmetro_da_função, símbolo("=>")),
   função,
   expressão_diferida_sem_fatia,
 )
 
-expressão = prever(
+const expressão = prever(
   sequência(parâmetro_da_função, símbolo("=>")),
   função,
   ternário,
 )
 
-const elemento_do_bloco = alternativa(associação, expressão)
+const elemento_do_bloco = alternativa(associação, expressão_diferida)
 
 const bloco = ({ entrada, posição }) => {
   const resultado = sequência(
