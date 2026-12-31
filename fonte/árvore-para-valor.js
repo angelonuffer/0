@@ -449,6 +449,8 @@ const transformar = (árvore, ambiente = new Map()) => {
       case "-": valor = esquerda - direita; break
       case "*": valor = esquerda * direita; break
       case "/": valor = esquerda / direita; break
+      case "%": valor = esquerda % direita; break
+      case "**": valor = esquerda ** direita; break
       case ">": valor = esquerda > direita; break
       case ">=": valor = esquerda >= direita; break
       case "<": valor = esquerda < direita; break

@@ -123,9 +123,12 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false)
   if (árvore?.operação) {
     const { operador, esquerda, direita } = árvore.operação
     const contexto_condicional = condição && ["!", "&&", "||"].includes(operador)
+    const base = operador === "**"
+      ? `(${converter(esquerda, false, false, contexto_condicional)})`
+      : converter(esquerda, false, false, contexto_condicional)
     const expressão = esquerda === undefined
       ? `${operador}${converter(direita, false, false, contexto_condicional)}`
-      : `${converter(esquerda, false, false, contexto_condicional)}${operador}${converter(direita, false, false, contexto_condicional)}`
+      : `${base}${operador}${converter(direita, false, false, contexto_condicional)}`
     if (condição) return expressão
     return operadores_booleanos.has(operador) ? `(${expressão}?1:0)` : expressão
   }

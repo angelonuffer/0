@@ -12,7 +12,7 @@ A análise léxica reconhece os seguintes tipos:
 | `texto` | `"abc"` |
 | `modelo_texto` | `` `abc` ``, `` `Olá ${nome}` `` |
 | `identificador` | `x`, `lista_1`, `_interno` |
-| `operador` | `=>`, `>=`, `<=`, `==`, `!=`, `&&`, `\|\|`, `\|`, `\|>`, `+`, `*`, `/`, `>`, `<`, `!`, `-`, `?` |
+| `operador` | `=>`, `>=`, `<=`, `==`, `!=`, `&&`, `\|\|`, `\|`, `\|>`, `+`, `*`, `/`, `%`, `**`, `>`, `<`, `!`, `-`, `?` |
 | `pontuação` | `...`, `[`, `]`, `{`, `}`, `(`, `)`, `;`, `:`, `#`, `$`, `=`, `@`, `\|` |
 
 Os símbolos são reconhecidos antes de identificadores e números conforme a ordem das regras léxicas. Espaços em branco e comentários não geram tokens.
@@ -370,8 +370,10 @@ A linguagem usa os seguintes operadores:
 
 | Operador | Significado |
 | --- | --- |
+| `**` | potência |
 | `*` | multiplicação |
 | `/` | divisão |
+| `%` | resto da divisão |
 | `+` | adição |
 | `-` | subtração |
 | `>` | maior que |
@@ -392,14 +394,15 @@ O operador ternário `? :` é associado da direita para a esquerda.
 Da maior para a menor precedência:
 
 1. Átomos, agrupamento, aplicação e operadores unários
-2. `*`, `/`
-3. `+`, `-`
-4. `>`, `>=`, `<`, `<=`
-5. `==`, `!=`
-6. `&&`
-7. `||`
-8. `? :`
-9. Funções
+2. `**`
+3. `*`, `/`, `%`
+4. `+`, `-`
+5. `>`, `>=`, `<`, `<=`
+6. `==`, `!=`
+7. `&&`
+8. `||`
+9. `? :`
+10. Funções
 
 Exemplo:
 

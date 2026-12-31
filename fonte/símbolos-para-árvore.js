@@ -210,7 +210,8 @@ const aplicação = então(
   ),
 )
 
-const produto = operações(aplicação, ["*", "/"])
+const potência = operações(aplicação, ["**"])
+const produto = operações(potência, ["*", "/", "%"])
 const soma = operações(produto, ["+", "-"])
 const comparação = operações(soma, [">", ">=", "<", "<="])
 const igualdade = operações(comparação, ["==", "!="])
@@ -239,7 +240,8 @@ const aplicação_sem_fatia = então(
   ),
 )
 
-const produto_sem_fatia = operações(aplicação_sem_fatia, ["*", "/"])
+const potência_sem_fatia = operações(aplicação_sem_fatia, ["**"])
+const produto_sem_fatia = operações(potência_sem_fatia, ["*", "/", "%"])
 const soma_sem_fatia = operações(produto_sem_fatia, ["+", "-"])
 const comparação_sem_fatia = operações(soma_sem_fatia, [">", ">=", "<", "<="])
 const igualdade_sem_fatia = operações(comparação_sem_fatia, ["==", "!="])
