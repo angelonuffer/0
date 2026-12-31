@@ -10,12 +10,12 @@ export const observar = deslocamento => ({ entrada, posição }) => {
   }
 }
 
-const posição = ({ posição }) => ({
+export const posição = ({ posição }) => ({
   valor: posição,
   posição,
 })
 
-const sucesso = valor => ({ posição }) => ({
+export const sucesso = valor => ({ posição }) => ({
   valor,
   posição,
 })
@@ -25,13 +25,13 @@ export const falha = erro => ({ posição }) => ({
   posição,
 })
 
-const então = (analisador, continuação) => ({ entrada, posição }) => {
+export const então = (analisador, continuação) => ({ entrada, posição }) => {
   const resultado_1 = analisador({ entrada, posição })
   if (resultado_1.erro) return resultado_1
   return continuação(resultado_1.valor)({ entrada, posição: resultado_1.posição })
 }
 
-const senão = (analisador, continuação) => ({ entrada, posição }) => {
+export const senão = (analisador, continuação) => ({ entrada, posição }) => {
   const resultado_1 = analisador({ entrada, posição })
   if (! resultado_1.erro) return resultado_1
   return continuação(resultado_1.erro)({ entrada, posição: resultado_1.posição })

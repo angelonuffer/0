@@ -1,6 +1,50 @@
-import { alternativa, direita, esquerda, item, lista, mapear, mesma_linha, observar, opcional, repetição, sequência, símbolo, tipo } from "../fonte/dialeto.js"
+import { alternativa, direita, esquerda, então, falha, item, lista, mapear, mesma_linha, observar, opcional, posição, repetição, senão, sequência, sucesso, símbolo, tipo } from "../fonte/dialeto.js"
 
 export default [
+  {
+    função: posição,
+    argumento: { entrada: ["a"], posição: 1 },
+    retorno_esperado: { valor: 1, posição: 1 },
+  },
+  {
+    função: sucesso("valor"),
+    argumento: { entrada: [], posição: 2 },
+    retorno_esperado: { valor: "valor", posição: 2 },
+  },
+  {
+    função: falha("erro"),
+    argumento: { entrada: [], posição: 2 },
+    retorno_esperado: { erro: "erro", posição: 2 },
+  },
+  {
+    função: então(item, valor => então(posição, índice => sucesso([valor, índice]))),
+    argumento: { entrada: ["a", "b"], posição: 1 },
+    retorno_esperado: { valor: ["b", 2], posição: 2 },
+  },
+  {
+    função: então(
+      falha("erro"),
+      () => { throw new Error("não deve executar") }
+    ),
+    argumento: { entrada: [], posição: 2 },
+    retorno_esperado: { erro: "erro", posição: 2 },
+  },
+  {
+    função: senão(
+      item,
+      () => { throw new Error("não deve executar") }
+    ),
+    argumento: { entrada: ["a"], posição: 0 },
+    retorno_esperado: { valor: "a", posição: 1 },
+  },
+  {
+    função: senão(
+      ({ posição }) => ({ erro: "erro", posição: posição + 1 }),
+      erro => então(posição, índice => sucesso([erro, índice]))
+    ),
+    argumento: { entrada: ["a"], posição: 0 },
+    retorno_esperado: { valor: ["erro", 1], posição: 1 },
+  },
   {
     função: alternativa(),
     argumento: { entrada: [], posição: 3 },
