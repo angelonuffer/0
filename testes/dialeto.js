@@ -1,4 +1,4 @@
-import { alternativa, direita, esquerda, item, mapear, mesma_linha, observar, opcional, sequência, símbolo, tipo } from "../fonte/dialeto.js"
+import { alternativa, direita, esquerda, item, mapear, mesma_linha, observar, opcional, repetição, sequência, símbolo, tipo } from "../fonte/dialeto.js"
 
 export default [
   {
@@ -258,6 +258,40 @@ export default [
       posição: 0,
     },
     retorno_esperado: { valor: { operador: "=>" }, posição: 1 },
+  },
+  {
+    função: repetição(
+      ({ posição }) => ({ valor: "item", posição }),
+    ),
+    argumento: { entrada: [], posição: 0 },
+    retorno_esperado: { valor: ["item"], posição: 0 },
+  },
+  {
+    função: repetição(
+      ({ posição }) => posição === 0
+        ? { valor: "primeiro", posição: 1 }
+        : { valor: "sem avanço", posição },
+    ),
+    argumento: { entrada: [], posição: 0 },
+    retorno_esperado: { valor: ["primeiro", "sem avanço"], posição: 1 },
+  },
+  {
+    função: repetição(
+      ({ posição }) => posição === 0
+        ? { valor: "item", posição: 1 }
+        : { erro: "fim", posição },
+    ),
+    argumento: { entrada: [], posição: 0 },
+    retorno_esperado: { valor: ["item"], posição: 1 },
+  },
+  {
+    função: repetição(
+      ({ posição }) => posição === 0
+        ? { valor: "item", posição: 1 }
+        : { erro: "falha consumida", posição: posição + 1 },
+    ),
+    argumento: { entrada: [], posição: 0 },
+    retorno_esperado: { erro: "falha consumida", posição: 2 },
   },
   {
     função: observar(-1),

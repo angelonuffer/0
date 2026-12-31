@@ -193,9 +193,14 @@ export const repetição = (analisador, separador) => {
     início => senão(
       então(
         analisador,
-        valor => separador
-          ? continuar_com_separador([valor])
-          : continuar_sem_separador([valor])
+        valor => então(
+          posição,
+          fim => fim <= início
+            ? sucesso([valor])
+            : separador
+              ? continuar_com_separador([valor])
+              : continuar_sem_separador([valor])
+        )
       ),
       erro => então(
         posição,
