@@ -1,4 +1,4 @@
-import { alternativa, direita, esquerda, então, falha, item, lista, mapear, mesma_linha, observar, opcional, posição, prever, repetição, senão, sequência, sucesso, símbolo, tipo } from "../fonte/dialeto.js"
+import { alternativa, direita, esquerda, então, falha, item, lista, mapear, mesma_linha, observar, opcional, posição, prever, repetição, senão, sequência, sucesso, símbolo, tipo, validar } from "../fonte/dialeto.js"
 
 export default [
   {
@@ -276,6 +276,25 @@ export default [
     ),
     argumento: { entrada: [], posição: 3 },
     retorno_esperado: { erro: "falha", posição: 5 },
+  },
+  {
+    função: validar(item, valor => valor === "a", "valor inválido"),
+    argumento: { entrada: ["a"], posição: 0 },
+    retorno_esperado: { valor: "a", posição: 1 },
+  },
+  {
+    função: validar(item, valor => valor === "a", "valor inválido"),
+    argumento: { entrada: ["b"], posição: 0 },
+    retorno_esperado: { erro: "valor inválido", posição: 1 },
+  },
+  {
+    função: validar(
+      falha("falha original"),
+      () => { throw new Error("não deve executar") },
+      "valor inválido",
+    ),
+    argumento: { entrada: [], posição: 2 },
+    retorno_esperado: { erro: "falha original", posição: 2 },
   },
   {
     função: sequência(),

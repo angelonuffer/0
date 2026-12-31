@@ -133,6 +133,11 @@ export const mapear = (analisador, transformação) => então(
   valor => sucesso(transformação(valor))
 )
 
+export const validar = (analisador, condição, erro) => então(
+  analisador,
+  valor => condição(valor) ? sucesso(valor) : falha(erro)
+)
+
 export const repetição = (analisador, separador) => {
   const continuar_sem_separador = valores => então(
     posição,
