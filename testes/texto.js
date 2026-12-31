@@ -121,6 +121,43 @@ export default [
   }),
   ...teste({
     entrada: bloco(`
+      $ x = "X"
+      \`a\${ \`b\${x}c\` }d\`
+    `),
+    símbolos: [
+      { pontuação: '$' },
+      { identificador: 'x' },
+      { pontuação: '=' },
+      { texto: '"X"' },
+      { modelo_texto: '`a${' },
+      { modelo_texto: '`b${' },
+      { identificador: 'x' },
+      { modelo_texto: '}c`' },
+      { modelo_texto: '}d`' },
+    ],
+    árvore: {
+      bloco: [
+        { associação: { identificador: 'x', valor: { texto: '"X"' } } },
+        {
+          modelo_texto: [
+            "a",
+            {
+              modelo_texto: [
+                "b",
+                { identificador: "x" },
+                "c",
+              ],
+            },
+            "d",
+          ],
+        },
+      ],
+    },
+    valor: "abXcd",
+    js: "\"abXcd\"",
+  }),
+  ...teste({
+    entrada: bloco(`
       $ str = "abcdef"
       str 5
     `),
