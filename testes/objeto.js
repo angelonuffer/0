@@ -14,6 +14,10 @@ export default [
     erro_execução: 'Chave inválida para objeto: número (1). AST: {"aplicação":{"função":{"objeto":{}},"argumento":{"número":"1"}}}',
   }),
   ...teste({
+    entrada: "{ ...desconhecido } 1",
+    erro_execução: 'Chave inválida para objeto: número (1). AST: {"aplicação":{"função":{"objeto":{},"membros":[{"espalhamento":{"identificador":"desconhecido"}}]},"argumento":{"número":"1"}}}',
+  }),
+  ...teste({
     entrada: '{ ...desconhecido } "nome"',
     valor: {
       aplicação: {

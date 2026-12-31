@@ -27,6 +27,10 @@ export default [
     erro_execução: 'Parâmetro espera lista, recebeu texto ("texto"). Padrão: {"lista":["x"]}',
   }),
   ...teste({
+    entrada: '([ x ] => x) { ...desconhecido }',
+    erro_execução: 'Parâmetro espera lista, recebeu objeto. Padrão: {"lista":["x"]}',
+  }),
+  ...teste({
     entrada: '({ perfil: { nome } } => nome) { perfil: 2 }',
     erro_execução: 'Parâmetro espera objeto, recebeu número (2). Padrão: {"objeto":{"nome":"nome"}}',
   }),

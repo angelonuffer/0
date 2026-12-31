@@ -32,6 +32,7 @@ const descrever_valor = valor => {
               : typeof valor === "string" ? "texto"
                 : typeof valor === "boolean" ? "booleano"
                   : typeof valor
+  if (valor !== null && typeof valor === "object") return tipo
   return `${tipo} (${JSON.stringify(valor) ?? String(valor)})`
 }
 
@@ -88,11 +89,12 @@ const criar_escopo_do_parâmetro = (padrão, argumento, escopo) => {
     })
     return true
   }
-  if (é_simbólico(argumento) || argumento?.membros !== undefined) return false
+  if (é_simbólico(argumento)) return false
   if (padrão?.objeto !== undefined) {
     if (argumento?.objeto === undefined) {
       throw new ErroDeExecução(`Parâmetro espera objeto, recebeu ${descrever_valor(argumento)}. Padrão: ${JSON.stringify(padrão)}`)
     }
+    if (argumento.membros !== undefined) return false
     for (const [chave, padrão_da_chave] of Object.entries(padrão.objeto)) {
       if (!Object.hasOwn(argumento.objeto, chave)) {
         throw new ErroDeExecução(`Parâmetro ausente: chave ${JSON.stringify(chave)} em objeto. Padrão: ${JSON.stringify(padrão)}`)
@@ -331,12 +333,13 @@ const transformar = (árvore, ambiente = new Map()) => {
       }
     }
     if (função?.objeto !== undefined) {
-      if (é_simbólico(argumento) || função.membros !== undefined) {
+      if (é_simbólico(argumento)) {
         return { ...árvore, aplicação: { função, argumento } }
       }
       if (typeof argumento !== "string") {
         throw new ErroDeExecução(`Chave inválida para objeto: ${descrever_valor(argumento)}. AST: ${JSON.stringify(árvore)}`)
       }
+      if (função.membros !== undefined) return { ...árvore, aplicação: { função, argumento } }
       if (!Object.hasOwn(função.objeto, argumento)) {
         throw new ErroDeExecução(`Chave inexistente em objeto: ${descrever_valor(argumento)}. AST: ${JSON.stringify(árvore)}`)
       }
