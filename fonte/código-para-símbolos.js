@@ -42,19 +42,35 @@ const regras = {
   texto: regra(/"([^\"]*)"/g),
   modelo_texto: {
     encontrar: ({ entrada, posição, estado }) => {
-      const expressão = estado.aguardando_segmento_do_modelo
+      const modelo = estado.pilha_de_modelos.at(-1);
+      const expressão = modelo?.aguardando_segmento_do_modelo
         && entrada[posição] === "}"
-        && estado.profundidade_do_interpolação === 0
+        && modelo.profundidade_do_interpolação === 0
         ? /^}[^`]*?(?:\$\{|`)/
         : /^`[^`]*?(?:\$\{|`)/;
       return expressão.exec(entrada.slice(posição));
     },
     ao_encontrar: (correspondência, estado) => {
-      if (correspondência[0].endsWith("${")) {
-        estado.aguardando_segmento_do_modelo = true;
-        estado.profundidade_do_interpolação = 0;
-      } else {
-        estado.aguardando_segmento_do_modelo = false;
+      const texto = correspondência[0];
+      let modelo = estado.pilha_de_modelos.at(-1);
+
+      if (texto.startsWith("`")) {
+        modelo = {
+          aguardando_segmento_do_modelo: texto.endsWith("${"),
+          profundidade_do_interpolação: 0,
+        };
+        estado.pilha_de_modelos.push(modelo);
+        if (texto.endsWith("`")) {
+          estado.pilha_de_modelos.pop();
+        }
+      } else if (modelo) {
+        if (texto.endsWith("${")) {
+          modelo.aguardando_segmento_do_modelo = true;
+          modelo.profundidade_do_interpolação = 0;
+        } else if (texto.endsWith("`")) {
+          modelo.aguardando_segmento_do_modelo = false;
+          estado.pilha_de_modelos.pop();
+        }
       }
     },
   },
@@ -64,10 +80,12 @@ const regras = {
   pontuação: regra(
     /\.\.\.|[\[\]{}();:#$=@]/g,
     (correspondência, estado) => {
-      if (correspondência[0] === "{") estado.profundidade_do_interpolação++;
+      const modelo = estado.pilha_de_modelos.at(-1);
+      if (!modelo) return;
+      if (correspondência[0] === "{") modelo.profundidade_do_interpolação++;
       if (correspondência[0] === "}"
-        && estado.profundidade_do_interpolação > 0) {
-        estado.profundidade_do_interpolação--;
+        && modelo.profundidade_do_interpolação > 0) {
+        modelo.profundidade_do_interpolação--;
       }
     },
   ),
@@ -78,8 +96,7 @@ export const código_para_símbolos = entrada => {
   let posição = 0;
   let linha = 1;
   const estado = {
-    aguardando_segmento_do_modelo: false,
-    profundidade_do_interpolação: 0,
+    pilha_de_modelos: [],
   };
 
   while (posição < entrada.length) {

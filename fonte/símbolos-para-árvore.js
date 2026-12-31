@@ -1,4 +1,4 @@
-import { alternativa, então, esquerda, exigir_fim_da_entrada, mapear, mapear_posição_para_código, mesma_linha, observar, opcional, prever, repetição, sequência, sucesso, símbolo, tipo, validar, validar_com_posição } from "./dialeto.js"
+import { alternativa, então, esquerda, exigir_fim_da_entrada, falha, mapear, mapear_posição_para_código, mesma_linha, observar, opcional, prever, repetição, sequência, sucesso, símbolo, tipo, validar, validar_com_posição } from "./dialeto.js"
 
 const expressão_diferida = estado => expressão(estado)
 const expressão_diferida_sem_fatia = estado => ternário_sem_fatia(estado)
@@ -57,7 +57,15 @@ const texto_seguinte = texto => texto
   .replace(/\$\{$|`$/, "")
 
 const modelo_texto_simples = mapear(
-  tipo("modelo_texto"),
+  prever(
+    mapear(
+      observar(0),
+      token => token?.tipo === "modelo_texto"
+        && !token.valor.startsWith("}"),
+    ),
+    tipo("modelo_texto"),
+    falha("modelo_texto"),
+  ),
   literal => ({ modelo_texto: literal.modelo_texto }),
 )
 
