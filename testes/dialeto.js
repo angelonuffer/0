@@ -1,4 +1,4 @@
-import { alternativa, direita, esquerda, então, falha, item, lista, mapear, mesma_linha, observar, opcional, posição, prever, repetição, senão, sequência, sucesso, símbolo, tipo, validar, validar_com_posição } from "../fonte/dialeto.js"
+import { alternativa, direita, esquerda, então, exigir_fim_da_entrada, falha, item, lista, mapear, mesma_linha, observar, opcional, posição, prever, repetição, senão, sequência, sucesso, símbolo, tipo, validar, validar_com_posição } from "../fonte/dialeto.js"
 
 export default [
   {
@@ -180,12 +180,12 @@ export default [
   {
     função: item,
     argumento: { entrada: ["a", "b"], posição: 2 },
-    retorno_esperado: { erro: "item", posição: 2 },
+    retorno_esperado: { valor: undefined, posição: 3 },
   },
   {
     função: item,
     argumento: { entrada: ["a", "b"], posição: 5 },
-    retorno_esperado: { erro: "item", posição: 5 },
+    retorno_esperado: { valor: undefined, posição: 6 },
   },
   {
     função: item,
@@ -193,12 +193,27 @@ export default [
     retorno_esperado: { valor: "a", posição: 1 },
   },
   {
-    função: lista(item),
+    função: exigir_fim_da_entrada(item),
+    argumento: { entrada: ["a", { tipo: "fim" }], posição: 0 },
+    retorno_esperado: { valor: "a", posição: 1 },
+  },
+  {
+    função: exigir_fim_da_entrada(item),
+    argumento: { entrada: ["a"], posição: 0 },
+    retorno_esperado: { erro: "fim da entrada", posição: 1 },
+  },
+  {
+    função: exigir_fim_da_entrada(item),
+    argumento: { entrada: ["a", { tipo: "número" }, { tipo: "fim" }], posição: 0 },
+    retorno_esperado: { erro: "fim da entrada", posição: 1 },
+  },
+  {
+    função: lista(prever(mapear(observar(0), valor => valor !== undefined), item, falha("fim"))),
     argumento: { entrada: ["a", "b"], posição: 0 },
     retorno_esperado: { valor: ["a", "b"], posição: 2 },
   },
   {
-    função: lista(item),
+    função: lista(prever(mapear(observar(0), valor => valor !== undefined), item, falha("fim"))),
     argumento: { entrada: [], posição: 0 },
     retorno_esperado: { valor: [], posição: 0 },
   },
@@ -267,7 +282,7 @@ export default [
       () => "não transformado"
     ),
     argumento: { entrada: [], posição: 0 },
-    retorno_esperado: { erro: "item", posição: 0 },
+    retorno_esperado: { valor: "não transformado", posição: 1 },
   },
   {
     função: mapear(

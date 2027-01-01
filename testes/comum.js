@@ -51,7 +51,7 @@ export const teste = opções => {
         return resultado.erro ? resultado : resultado
       },
       argumento: entrada,
-      retorno_esperado: símbolos,
+      retorno_esperado: [...símbolos, { tipo: "fim" }],
     }] : []),
     ...(árvore !== undefined ? [{
       função: entrada => {
