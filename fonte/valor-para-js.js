@@ -3,11 +3,9 @@ const operadores_booleanos = new Set(["!", ">", ">=", "<", "<=", "==", "!=", "==
 const identificador_js = nome => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(nome)
 
 const intrínsecas_js = {
-  definir: `k=>v=>o=>{if(typeof k!=="string"||o===null||typeof o!=="object"||Array.isArray(o))throw Error("Argumentos inválidos para definir");return {...o,[k]:v}}`,
-  remover: `k=>o=>{if(typeof k!=="string"||o===null||typeof o!=="object"||Array.isArray(o))throw Error("Argumentos inválidos para remover");return Object.fromEntries(Object.entries(o).filter(([chave])=>chave!==k))}`,
-  mesclar: `a=>b=>{if(a===null||b===null||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)||Array.isArray(b))throw Error("Argumentos inválidos para mesclar");return {...a,...b}}`,
-  buscar: `k=>alternativa=>o=>{if(Array.isArray(o)){if(!Number.isInteger(k)||k<0)throw Error("Índice inválido");return Object.hasOwn(o,k)?o[k]:alternativa}if(o===null||typeof o!=="object"||typeof k!=="string")throw Error("Argumentos inválidos para buscar");return Object.hasOwn(o,k)?o[k]:alternativa}`,
-  mapear: `f=>lista=>{if(typeof f!=="function"||!Array.isArray(lista))throw Error("Argumentos inválidos para mapear");return lista.map(x=>f(x))}`,
+  "+": `k=>v=>o=>{if(typeof k!=="string"||o===null||typeof o!=="object"||Array.isArray(o))throw Error("Argumentos inválidos para @+");return {...o,[k]:v}}`,
+  "-": `k=>o=>{if(typeof k!=="string"||o===null||typeof o!=="object"||Array.isArray(o))throw Error("Argumentos inválidos para @-");return Object.fromEntries(Object.entries(o).filter(([chave])=>chave!==k))}`,
+  "%": `f=>lista=>{if(typeof f!=="function"||!Array.isArray(lista))throw Error("Argumentos inválidos para @%");return lista.map(x=>f(x))}`,
 }
 
 const padrão_para_js = padrão => {

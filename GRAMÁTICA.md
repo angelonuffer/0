@@ -167,29 +167,39 @@ Membros posteriores substituem membros anteriores.
 
 ### 4.6 Operações de coleções
 
-As operações abaixo são valores de função escritos com `@` seguido de um
-identificador, sem conflitar com a importação `@ "módulo"`. São aplicadas
-como outras funções, um argumento por vez, e não alteram as coleções recebidas:
+`@+` cria um novo objeto adicionando ou substituindo uma propriedade;
+`@-` cria um novo objeto sem a propriedade indicada. Ambas recebem argumentos
+na ordem abaixo e preservam o objeto original:
 
-| Operação | Resultado |
-| --- | --- |
-| `@definir chave valor objeto` | Cópia do objeto com a chave textual criada ou substituída. |
-| `@remover chave objeto` | Cópia do objeto sem a chave textual; uma chave ausente não causa erro. |
-| `@mesclar primeiro segundo` | Novo objeto com as propriedades de ambos; o segundo prevalece. |
-| `@buscar chave alternativa coleção` | Valor da chave textual de um objeto ou índice de uma lista, ou a alternativa se estiver ausente. |
-| `@mapear função lista` | Nova lista com a função aplicada a cada elemento, na ordem original. |
+```0
+@+ chave valor objeto
+@- chave objeto
+```
 
-O índice de `@buscar` deve ser inteiro e não negativo; um índice fora dos
-limites retorna a alternativa. Uma chave de objeto deve ser texto. A alternativa
-é um argumento normal e, portanto, é avaliada antes da busca. As operações
-permanecem simbólicas quando seus operandos necessários não são conhecidos.
-Por exemplo:
+As chaves devem ser textos. Uma chave ausente em `@-` não causa erro.
+Para mesclar objetos, use a propagação em um literal de objeto; membros
+posteriores prevalecem:
+
+```0
+{ ...objeto_1 ; ...objeto_2 }
+```
+
+A busca de uma chave ausente pode usar `??`, que já trata o acesso ao objeto
+como `undefined` nesse contexto:
+
+```0
+objeto "chave" ?? alternativa
+```
+
+`@% função lista` aplica a função a cada elemento e retorna uma nova lista,
+na ordem original. As operações permanecem simbólicas quando seus operandos
+necessários não são conhecidos. Por exemplo:
 
 ```0
 $ original = { nome: "Alice" }
-$ atualizado = original |> @definir "nome" "Bia"
+$ atualizado = @+ "nome" "Bia" original
 $ nomes = [ original "nome" ; atualizado "nome" ]
-nomes |> @mapear (nome => nome + "!")
+nomes |> @% (nome => nome + "!")
 ```
 
 ### 4.7 Agrupamento

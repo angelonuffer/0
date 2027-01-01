@@ -36,12 +36,8 @@ const prefixo = alternativa(
       mapear(observar(0), token => token?.tipo === "texto"),
       mapear(tipo("texto"), texto => ({ módulo: texto.texto })),
       mapear(
-        validar(
-          tipo("identificador"),
-          nome => ["definir", "remover", "mesclar", "buscar", "mapear"].includes(nome.identificador),
-          "operação de coleção",
-        ),
-        nome => ({ intrínseca: nome.identificador, argumentos: [] }),
+        alternativa(símbolo("+"), símbolo("-"), símbolo("%")),
+        operador => ({ intrínseca: operador.valor, argumentos: [] }),
       ),
     ),
   ),
