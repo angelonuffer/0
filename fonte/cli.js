@@ -1,6 +1,6 @@
 #! /usr/bin/env node
 
-import { realpathSync } from "node:fs"
+import { readFileSync, realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { executar_arquivo } from "./módulo.js"
 import { aplicar_função } from "./árvore-para-valor.js"
@@ -21,22 +21,45 @@ const executar_máquina = função => {
 		mensagem = [estado, chamada, ...retorno.slice(2)]
 
 		if (chamada === 60) {
-			process.exitCode = typeof mensagem[2] === "number" ? mensagem[2] : 0
+			const código = mensagem[2]
+			if (!Number.isInteger(código) || código < 0 || código > 255) {
+				throw new Error("A chamada de encerramento exige um código inteiro entre 0 e 255")
+			}
+			process.exitCode = código
 			return
 		}
 
 		if (chamada === 1) {
 			const descritor = mensagem[2]
-			if (descritor !== 1) {
-				throw new Error("Somente escrever para a saída padrão é suportado")
+			if (descritor !== 1 && descritor !== 2) {
+				throw new Error("A chamada de escrita exige o descritor 1 (saída padrão) ou 2 (saída de erro padrão)")
 			}
 
-			const texto = typeof mensagem[3] === "string" ? mensagem[3] : String(mensagem[3] ?? "")
-			process.stdout.write(texto)
+			const texto = mensagem[3]
+			if (typeof texto !== "string") {
+				throw new Error("A chamada de escrita exige texto como quarto argumento")
+			}
+
+			if (descritor === 1) {
+				process.stdout.write(texto)
+			} else {
+				process.stderr.write(texto)
+			}
 			continue
 		}
 
-		throw new Error(`Comando não suportado: ${chamada}`)
+		if (chamada === 0) {
+			const descritor = mensagem[2] ?? 0
+			if (descritor !== 0) {
+				throw new Error("A chamada de leitura exige o descritor 0 (entrada padrão)")
+			}
+
+			const texto = readFileSync(0, "utf8")
+			mensagem = [estado, 0, texto]
+			continue
+		}
+
+		throw new Error(`Chamada desconhecida: ${String(chamada)}`)
 	}
 }
 

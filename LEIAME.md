@@ -24,9 +24,12 @@ Quando o resultado é uma função, a CLI o executa como uma máquina de estados
 A primeira mensagem contém `[{ }, 0, argv, envp]`; retornos devem ser listas
 com o objeto de estados como primeiro item e o número da chamada como segundo.
 
-Os comandos inicialmente suportados são escrever (`1`) na saída padrão
-e sair (`60`), usando seus números como referências. A mensagem de escrever é
-`[estado, 1, 1, texto]`; a mensagem de sair é `[estado, 60, código]`.
+Os comandos suportados são ler entrada padrão (`0`), escrever (`1`) e sair (`60`),
+usando seus números como referências. Ler usa `[estado, 0, descritor]`, com o
+descritor `0`; o texto recebido volta na próxima mensagem como
+`[estado, 0, texto]`. Escrever usa `[estado, 1, descritor, texto]`, com o
+descritor `1` para saída padrão ou `2` para saída de erro padrão. Sair usa
+`[estado, 60, código]`, com código inteiro de `0` a `255`.
 O estado retornado pela função é usado na próxima chamada da máquina.
 
 Arquivos `.0` na mesma pasta ficam disponíveis como identificadores com o nome
