@@ -415,7 +415,7 @@ Exemplo:
 calcula `14`, pois `*` tem precedência maior que `+`.
 
 As comparações e igualdades usam os operadores correspondentes de JavaScript. Os valores booleanos podem aparecer internamente como números `1` e `0` na linguagem 0.
-O operador `+` também segue JavaScript: se um dos operandos for texto, converte o outro em texto e concatena os dois.
+Para operandos constantes de texto, número ou booleano, `+` também segue JavaScript: se um dos operandos for texto, converte o outro em texto e concatena os dois.
 
 A conjunção e a disjunção têm comportamento curto-circuitado:
 
