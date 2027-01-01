@@ -167,16 +167,21 @@ Membros posteriores substituem membros anteriores.
 
 ### 4.6 Operações de coleções
 
-`@+` cria um novo objeto adicionando ou substituindo uma propriedade;
-`@-` cria um novo objeto sem a propriedade indicada. Ambas recebem argumentos
-na ordem abaixo e preservam o objeto original:
+`@-` cria um novo objeto sem a propriedade indicada, sem alterar o objeto
+original:
 
 ```0
-@+ chave valor objeto
 @- chave objeto
 ```
 
-As chaves devem ser textos. Uma chave ausente em `@-` não causa erro.
+As chaves devem ser textos. Uma chave ausente em `@-` não causa erro. Para
+adicionar ou substituir uma propriedade, use a propagação em um literal de
+objeto:
+
+```0
+{ ...objeto ; prop: valor }
+```
+
 Para mesclar objetos, use a propagação em um literal de objeto; membros
 posteriores prevalecem:
 
@@ -197,7 +202,7 @@ necessários não são conhecidos. Por exemplo:
 
 ```0
 $ original = { nome: "Alice" }
-$ atualizado = @+ "nome" "Bia" original
+$ atualizado = { ...original ; nome: "Bia" }
 $ nomes = [ original "nome" ; atualizado "nome" ]
 nomes |> @% (nome => nome + "!")
 ```

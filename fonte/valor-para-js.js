@@ -3,7 +3,6 @@ const operadores_booleanos = new Set(["!", ">", ">=", "<", "<=", "==", "!=", "==
 const identificador_js = nome => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(nome)
 
 const intrínsecas_js = {
-  "+": `k=>v=>o=>{if(typeof k!=="string"||o===null||typeof o!=="object"||Array.isArray(o))throw Error("Argumentos inválidos para @+");return {...o,[k]:v}}`,
   "-": `k=>o=>{if(typeof k!=="string"||o===null||typeof o!=="object"||Array.isArray(o))throw Error("Argumentos inválidos para @-");return Object.fromEntries(Object.entries(o).filter(([chave])=>chave!==k))}`,
   "%": `f=>lista=>{if(typeof f!=="function"||!Array.isArray(lista))throw Error("Argumentos inválidos para @%");return lista.map(x=>f(x))}`,
 }

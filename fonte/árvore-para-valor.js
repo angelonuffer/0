@@ -317,7 +317,7 @@ const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = fal
     if (árvore_para_intrínseca(função)) {
       const { intrínseca, argumentos } = função
       const recebidos = [...argumentos, argumento]
-      const aridade = { "+": 3, "-": 2, "%": 2 }[intrínseca]
+      const aridade = { "-": 2, "%": 2 }[intrínseca]
       if (recebidos.length < aridade) return { intrínseca, argumentos: recebidos }
       const resultado = aplicar_intrínseca(intrínseca, recebidos, ambiente)
       return resultado === indefinido_simbólico
@@ -507,14 +507,12 @@ const aplicar_intrínseca = (nome, argumentos, ambiente) => {
     if (typeof valor !== "string") throw new ErroDeExecução(`Operação @${nome} espera chave textual: ${descrever_valor(valor)}`)
   }
 
-  if (nome === "+" || nome === "-") {
-    const objeto = nome === "+" ? terceiro : segundo
+  if (nome === "-") {
+    const objeto = segundo
     if (é_simbólico(primeiro) || é_simbólico(objeto) || objeto_incompleto(objeto)) return indefinido_simbólico
     exigir_chave(primeiro)
     exigir_objeto(objeto)
-    const entradas = nome === "+"
-      ? [...Object.entries(objeto.objeto), [primeiro, segundo]]
-      : Object.entries(objeto.objeto).filter(([chave]) => chave !== primeiro)
+    const entradas = Object.entries(objeto.objeto).filter(([chave]) => chave !== primeiro)
     return { objeto: Object.fromEntries(entradas) }
   }
   if (nome === "%") {

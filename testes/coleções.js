@@ -8,7 +8,7 @@ export default [
   ...teste({
     entrada: bloco(`
       $ original = { a: 1 ; b: 2 }
-      $ atualizado = @+ "a" 3 original
+      $ atualizado = { ...original ; a: 3 }
       $ removido = @- "b" atualizado
       [ original ; atualizado ; removido ; @- "ausente" original ]
     `),
@@ -37,7 +37,7 @@ export default [
     js: "[[1,2],[2,4,6]]",
   }),
   ...teste({
-    entrada: '@% (pessoa => @+ "ativo" 1 pessoa) [{nome: "A"}; {nome: "B"}]',
+    entrada: '@% (pessoa => { ...pessoa ; ativo: 1 }) [{nome: "A"}; {nome: "B"}]',
     valor: [{ objeto: { nome: "A", ativo: 1 } }, { objeto: { nome: "B", ativo: 1 } }],
   }),
   ...teste({
@@ -49,8 +49,8 @@ export default [
     js: "[5,6]",
   }),
   ...teste({
-    entrada: '@+ 1 2 {}',
-    erro_execução: "Operação @+ espera chave textual: número (1)",
+    entrada: '@- 1 {}',
+    erro_execução: "Operação @- espera chave textual: número (1)",
   }),
   ...teste({
     entrada: '@% 1 [2]',
@@ -61,7 +61,6 @@ export default [
       const casos = [
         ['o => @- "x" o', { objeto: { x: 1, y: 2 } }, { x: 1, y: 2 }, { y: 2 }],
         ['o => { ...o ; x: 3 }', { objeto: { x: 1 } }, { x: 1 }, { x: 3 }],
-        ['k => @+ k 7 {}', "__proto__", "__proto__", { ["__proto__"]: 7 }],
         ['xs => @% (x => x * 2) [ ...xs ; 3 ]', [1, 2], [1, 2], [2, 4, 6]],
         ['$ somar = x => y => x + y\nxs => @% (somar 2) xs', [3, 4], [3, 4], [5, 6]],
       ]
@@ -79,22 +78,6 @@ export default [
             : valor
         assert.deepStrictEqual(converter_objeto(interpretado), esperado)
       }
-      return true
-    },
-    argumento: undefined,
-    retorno_esperado: true,
-  },
-  {
-    função: () => {
-      const função = avaliar('o => @+ "__proto__" 7 o')
-      const entrada = { a: 1 }
-      const resultado = Function(`return (${valor_para_js(função)})`)()(entrada)
-      assert.equal(Object.getPrototypeOf(resultado), Object.prototype)
-      assert.equal(Object.hasOwn(resultado, "__proto__"), true)
-      assert.equal(resultado.__proto__, 7)
-      assert.deepStrictEqual(entrada, { a: 1 })
-      const constante = Function(`return ${valor_para_js(avaliar('@+ "__proto__" 7 {}'))}`)()
-      assert.equal(Object.hasOwn(constante, "__proto__"), true)
       return true
     },
     argumento: undefined,
