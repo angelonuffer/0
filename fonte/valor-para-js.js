@@ -2,6 +2,14 @@ const operadores_booleanos = new Set(["!", ">", ">=", "<", "<=", "==", "!=", "==
 
 const identificador_js = nome => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(nome)
 
+const intrínsecas_js = {
+  definir: `k=>v=>o=>{if(typeof k!=="string"||o===null||typeof o!=="object"||Array.isArray(o))throw Error("Argumentos inválidos para definir");return {...o,[k]:v}}`,
+  remover: `k=>o=>{if(typeof k!=="string"||o===null||typeof o!=="object"||Array.isArray(o))throw Error("Argumentos inválidos para remover");return Object.fromEntries(Object.entries(o).filter(([chave])=>chave!==k))}`,
+  mesclar: `a=>b=>{if(a===null||b===null||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)||Array.isArray(b))throw Error("Argumentos inválidos para mesclar");return {...a,...b}}`,
+  buscar: `k=>alternativa=>o=>{if(Array.isArray(o)){if(!Number.isInteger(k)||k<0)throw Error("Índice inválido");return Object.hasOwn(o,k)?o[k]:alternativa}if(o===null||typeof o!=="object"||typeof k!=="string")throw Error("Argumentos inválidos para buscar");return Object.hasOwn(o,k)?o[k]:alternativa}`,
+  mapear: `f=>lista=>{if(typeof f!=="function"||!Array.isArray(lista))throw Error("Argumentos inválidos para mapear");return lista.map(x=>f(x))}`,
+}
+
 const padrão_para_js = padrão => {
   if (typeof padrão === "string") return padrão
   if (padrão?.objeto !== undefined) {
@@ -42,6 +50,11 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false,
 
   if (árvore?.booleano !== undefined) return String(árvore.booleano)
 
+  if (árvore?.intrínseca !== undefined) {
+    return `(${intrínsecas_js[árvore.intrínseca]})`
+      + árvore.argumentos.map(argumento => `(${converter(argumento, false)})`).join("")
+  }
+
   if (árvore?.lista !== undefined) {
     return `[${árvore.lista.map(item => item.espalhamento !== undefined
       ? `...${converter(item.espalhamento, false)}`
@@ -59,11 +72,11 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false,
     if (árvore.membros !== undefined) {
       const propriedades = árvore.membros.map(membro => membro.espalhamento !== undefined
         ? `...${converter(membro.espalhamento, false)}`
-        : `${JSON.stringify(membro[0])}:${converter(membro[1], false)}`)
+        : `${membro[0] === "__proto__" ? '["__proto__"]' : JSON.stringify(membro[0])}:${converter(membro[1], false)}`)
       return `({${propriedades.join(",")}})`
     }
     const propriedades = Object.entries(árvore.objeto)
-      .map(([chave, valor]) => `${JSON.stringify(chave)}:${converter(valor, false)}`)
+      .map(([chave, valor]) => `${chave === "__proto__" ? '["__proto__"]' : JSON.stringify(chave)}:${converter(valor, false)}`)
       .join(",")
     return `({${propriedades}})`
   }

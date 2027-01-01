@@ -191,6 +191,7 @@ const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = fal
   }
 
   if (árvore.função !== undefined) {
+    if (árvore.função.ambiente instanceof Map) return árvore
     const ambiente_da_função = new Map(ambiente)
     for (const nome of nomes_do_parâmetro(árvore.função.parâmetro)) {
       ambiente_da_função.delete(nome)
@@ -244,9 +245,15 @@ const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = fal
   }
 
   if (árvore.lista !== undefined) {
-    return árvore.lista.flatMap(item => item.espalhamento !== undefined
-      ? [...transformar(item.espalhamento, ambiente)]
-      : [transformar(item, ambiente)])
+    const itens = árvore.lista.map(item => item.espalhamento !== undefined
+      ? { espalhamento: transformar(item.espalhamento, ambiente) }
+      : transformar(item, ambiente))
+    if (itens.some(item => item?.espalhamento !== undefined && é_simbólico(item.espalhamento))) {
+      return { lista: itens }
+    }
+    return itens.flatMap(item => item?.espalhamento !== undefined
+      ? [...item.espalhamento]
+      : [item])
   }
 
   if (árvore.bloco) {
@@ -308,6 +315,16 @@ const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = fal
   if (árvore.aplicação) {
     const função = transformar(árvore.aplicação.função, ambiente)
     const argumento = transformar(árvore.aplicação.argumento, ambiente)
+    if (árvore_para_intrínseca(função)) {
+      const { intrínseca, argumentos } = função
+      const recebidos = [...argumentos, argumento]
+      const aridade = { definir: 3, remover: 2, mesclar: 2, buscar: 3, mapear: 2 }[intrínseca]
+      if (recebidos.length < aridade) return { intrínseca, argumentos: recebidos }
+      const resultado = aplicar_intrínseca(intrínseca, recebidos, ambiente)
+      return resultado === indefinido_simbólico
+        ? { aplicação: { função, argumento } }
+        : resultado
+    }
     if (função?.função?.parâmetro !== undefined) {
       const estado = ambiente.get(símbolo_estado_recursão)
         ?? função.função.ambiente?.get?.(símbolo_estado_recursão)
@@ -475,6 +492,54 @@ const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = fal
   return Object.fromEntries(
     Object.entries(árvore).map(([chave, valor]) => [chave, transformar(valor, ambiente)]),
   )
+}
+
+const indefinido_simbólico = Symbol("operação simbólica")
+const árvore_para_intrínseca = valor => typeof valor?.intrínseca === "string"
+  && Array.isArray(valor.argumentos)
+
+const aplicar_intrínseca = (nome, argumentos, ambiente) => {
+  const [primeiro, segundo, terceiro] = argumentos
+  const objeto_incompleto = valor => valor?.objeto !== undefined && valor.membros !== undefined
+  const exigir_objeto = valor => {
+    if (valor?.objeto === undefined) throw new ErroDeExecução(`Operação ${nome} espera objeto: ${descrever_valor(valor)}`)
+  }
+  const exigir_chave = valor => {
+    if (typeof valor !== "string") throw new ErroDeExecução(`Operação ${nome} espera chave textual: ${descrever_valor(valor)}`)
+  }
+
+  if (nome === "definir" || nome === "remover") {
+    const objeto = nome === "definir" ? terceiro : segundo
+    if (é_simbólico(primeiro) || é_simbólico(objeto) || objeto_incompleto(objeto)) return indefinido_simbólico
+    exigir_chave(primeiro)
+    exigir_objeto(objeto)
+    const entradas = nome === "definir"
+      ? [...Object.entries(objeto.objeto), [primeiro, segundo]]
+      : Object.entries(objeto.objeto).filter(([chave]) => chave !== primeiro)
+    return { objeto: Object.fromEntries(entradas) }
+  }
+  if (nome === "mesclar") {
+    if (é_simbólico(primeiro) || é_simbólico(segundo) || objeto_incompleto(primeiro) || objeto_incompleto(segundo)) return indefinido_simbólico
+    exigir_objeto(primeiro)
+    exigir_objeto(segundo)
+    return { objeto: Object.fromEntries([...Object.entries(primeiro.objeto), ...Object.entries(segundo.objeto)]) }
+  }
+  if (nome === "buscar") {
+    if (é_simbólico(primeiro) || é_simbólico(terceiro) || objeto_incompleto(terceiro)) return indefinido_simbólico
+    if (Array.isArray(terceiro)) {
+      if (!Number.isInteger(primeiro) || primeiro < 0) throw new ErroDeExecução(`Operação buscar espera índice inteiro não negativo: ${descrever_valor(primeiro)}`)
+      return Object.hasOwn(terceiro, primeiro) ? terceiro[primeiro] : segundo
+    }
+    exigir_objeto(terceiro)
+    exigir_chave(primeiro)
+    return Object.hasOwn(terceiro.objeto, primeiro) ? terceiro.objeto[primeiro] : segundo
+  }
+  if (nome === "mapear") {
+    if ((é_simbólico(primeiro) && !árvore_para_intrínseca(primeiro)) || é_simbólico(segundo)) return indefinido_simbólico
+    if (!Array.isArray(segundo)) throw new ErroDeExecução(`Operação mapear espera lista: ${descrever_valor(segundo)}`)
+    if (primeiro?.função === undefined && !árvore_para_intrínseca(primeiro)) throw new ErroDeExecução(`Operação mapear espera função: ${descrever_valor(primeiro)}`)
+    return segundo.map(item => transformar({ aplicação: { função: primeiro, argumento: item } }, ambiente))
+  }
 }
 
 export const árvore_para_valor = (árvore, ambiente = new Map()) =>

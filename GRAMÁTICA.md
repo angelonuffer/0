@@ -165,7 +165,34 @@ $ pessoa = { "nome": "Alice" }
 
 Membros posteriores substituem membros anteriores.
 
-### 4.6 Agrupamento
+### 4.6 Operações de coleções
+
+As operações abaixo são valores de função escritos com `@` seguido de um
+identificador, sem conflitar com a importação `@ "módulo"`. São aplicadas
+como outras funções, um argumento por vez, e não alteram as coleções recebidas:
+
+| Operação | Resultado |
+| --- | --- |
+| `@definir chave valor objeto` | Cópia do objeto com a chave textual criada ou substituída. |
+| `@remover chave objeto` | Cópia do objeto sem a chave textual; uma chave ausente não causa erro. |
+| `@mesclar primeiro segundo` | Novo objeto com as propriedades de ambos; o segundo prevalece. |
+| `@buscar chave alternativa coleção` | Valor da chave textual de um objeto ou índice de uma lista, ou a alternativa se estiver ausente. |
+| `@mapear função lista` | Nova lista com a função aplicada a cada elemento, na ordem original. |
+
+O índice de `@buscar` deve ser inteiro e não negativo; um índice fora dos
+limites retorna a alternativa. Uma chave de objeto deve ser texto. A alternativa
+é um argumento normal e, portanto, é avaliada antes da busca. As operações
+permanecem simbólicas quando seus operandos necessários não são conhecidos.
+Por exemplo:
+
+```0
+$ original = { nome: "Alice" }
+$ atualizado = original |> @definir "nome" "Bia"
+$ nomes = [ original "nome" ; atualizado "nome" ]
+nomes |> @mapear (nome => nome + "!")
+```
+
+### 4.7 Agrupamento
 
 Parênteses alteram a associação das expressões:
 

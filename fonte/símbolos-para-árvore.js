@@ -30,9 +30,20 @@ const agrupamento = estado => mapear(
 )(estado)
 
 const prefixo = alternativa(
-  mapear(
-    sequência(símbolo("@"), tipo("texto")),
-    ([, texto]) => ({ módulo: texto.texto }),
+  então(
+    símbolo("@"),
+    () => prever(
+      mapear(observar(0), token => token?.tipo === "texto"),
+      mapear(tipo("texto"), texto => ({ módulo: texto.texto })),
+      mapear(
+        validar(
+          tipo("identificador"),
+          nome => ["definir", "remover", "mesclar", "buscar", "mapear"].includes(nome.identificador),
+          "operação de coleção",
+        ),
+        nome => ({ intrínseca: nome.identificador, argumentos: [] }),
+      ),
+    ),
   ),
   então(
     alternativa(símbolo("!"), símbolo("#")),
