@@ -55,6 +55,8 @@ suportadas na forma `mensagem => [mensagem 0 ; 60 ; código]`, com código
 constante de 0 a 255. Outras funções e valores simbólicos geram erro: ainda não
 há compilação geral da máquina de estados, nem opção de geração na CLI.
 
+Veja `exemplos/` para fontes e binários Linux x86_64 de demonstração.
+
 ## Usar com Vite
 
 Instale o plugin a partir do GitHub, fixando a dependência em um commit:

@@ -18,11 +18,13 @@ import dialeto from "./testes/dialeto.js"
 import ternário from "./testes/ternário.js"
 import símbolos_para_árvore from "./testes/símbolos-para-árvore.js"
 import valor_para_linux_x86_64 from "./testes/valor-para-linux-x86_64.js"
+import exemplos from "./testes/exemplos.js"
 
 const resultado = await testar([
   ...dialeto,
   ...símbolos_para_árvore,
   ...valor_para_linux_x86_64,
+  ...exemplos,
   ...aritmética,
   ...comparação,
   ...lógica,
