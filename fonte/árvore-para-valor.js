@@ -160,7 +160,7 @@ const valor_literal = (árvore, ambiente) => {
   return árvore
 }
 
-const transformar = (árvore, ambiente = new Map()) => {
+const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = false) => {
   if (Array.isArray(árvore)) return árvore.map(item => transformar(item, ambiente))
   if (árvore === null || typeof árvore !== "object") return árvore
 
@@ -341,6 +341,7 @@ const transformar = (árvore, ambiente = new Map()) => {
       }
       if (função.membros !== undefined) return { ...árvore, aplicação: { função, argumento } }
       if (!Object.hasOwn(função.objeto, argumento)) {
+        if (permitir_chave_ausente) return undefined
         throw new ErroDeExecução(`Chave inexistente em objeto: ${descrever_valor(argumento)}. AST: ${JSON.stringify(árvore)}`)
       }
       return função.objeto[argumento]
@@ -404,7 +405,13 @@ const transformar = (árvore, ambiente = new Map()) => {
       return resultado
     }
 
-    const esquerda = transformar(operação.esquerda, ambiente)
+    const esquerda = transformar(operação.esquerda, ambiente, operação.operador === "??")
+    if (operação.operador === "??") {
+      if (esquerda == null || é_condição_constante(esquerda)) {
+        return esquerda || transformar(operação.direita, ambiente)
+      }
+      return { ...árvore, operação: { ...operação, esquerda } }
+    }
     if (!é_constante(esquerda)) {
       const direita = transformar(operação.direita, ambiente)
       return {

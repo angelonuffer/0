@@ -216,7 +216,8 @@ const soma = operações(produto, ["+", "-"])
 const comparação = operações(soma, [">", ">=", "<", "<="])
 const igualdade = operações(comparação, ["==", "!=", "===", "!=="])
 const conjunção = operações(igualdade, ["&&"])
-const expressão_com_operadores = operações(conjunção, ["||"])
+const disjunção = operações(conjunção, ["||"])
+const expressão_com_operadores = operações(disjunção, ["??"])
 
 const pipeline = então(
   expressão_com_operadores,
@@ -246,7 +247,8 @@ const soma_sem_fatia = operações(produto_sem_fatia, ["+", "-"])
 const comparação_sem_fatia = operações(soma_sem_fatia, [">", ">=", "<", "<="])
 const igualdade_sem_fatia = operações(comparação_sem_fatia, ["==", "!=", "===", "!=="])
 const conjunção_sem_fatia = operações(igualdade_sem_fatia, ["&&"])
-const expressão_com_operadores_sem_fatia = operações(conjunção_sem_fatia, ["||"])
+const disjunção_sem_fatia = operações(conjunção_sem_fatia, ["||"])
+const expressão_com_operadores_sem_fatia = operações(disjunção_sem_fatia, ["??"])
 
 const pipeline_sem_fatia = então(
   expressão_com_operadores_sem_fatia,

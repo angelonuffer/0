@@ -25,7 +25,7 @@ const padrão_para_js = padrão => {
   return "undefined"
 }
 
-const converter = (árvore, topo, corpo_de_função = false, condição = false) => {
+const converter = (árvore, topo, corpo_de_função = false, condição = false, permitir_chave_ausente = false) => {
   if (Array.isArray(árvore)) return `[${árvore.map(item => converter(item, false)).join(",")}]`
   if (typeof árvore === "string") return JSON.stringify(árvore)
   if (typeof árvore === "number" || typeof árvore === "boolean") return String(árvore)
@@ -33,12 +33,16 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false)
   if (árvore?.agrupado) {
     const { agrupado, ...expressão } = árvore
     if (corpo_de_função && expressão.bloco) return converter(expressão, false, true)
-    return `(${converter(expressão, false)})`
+    return `(${converter(expressão, false, false, false, permitir_chave_ausente)})`
   }
 
   if (árvore?.número !== undefined) return árvore.número
 
+  if (árvore?.texto !== undefined) return árvore.texto
+
   if (árvore?.booleano !== undefined) return String(árvore.booleano)
+
+  if (árvore?.lista !== undefined) return `[${árvore.lista.map(item => converter(item, false)).join(",")}]`
 
   if (árvore?.função !== undefined) {
     const { parâmetro, corpo } = árvore.função
@@ -71,6 +75,16 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false)
 
   if (árvore?.identificador !== undefined) {
     return árvore.identificador
+  }
+
+  if (árvore?.aplicação) {
+    const { função, argumento } = árvore.aplicação
+    const chave_ausente = permitir_chave_ausente ? "return undefined" : 'throw Error("Chave inexistente em objeto")'
+    return `((f,a)=>{if(typeof f==="function")return f(a);`
+      + `if(typeof f==="string"||Array.isArray(f)){if(!Number.isInteger(a)||a<0||a>=f.length)throw Error("Índice inválido");return f[a]}`
+      + `if(f!==null&&typeof f==="object"){if(typeof a!=="string")throw Error("Chave inválida para objeto");`
+      + `if(!Object.hasOwn(f,a)){${chave_ausente}}return f[a]}throw Error("Aplicação de valor não aplicável")})`
+      + `(${converter(função, false)},${converter(argumento, false)})`
   }
 
   if (árvore?.bloco) {
@@ -122,6 +136,9 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false)
 
   if (árvore?.operação) {
     const { operador, esquerda, direita } = árvore.operação
+    if (operador === "??") {
+      return `((${converter(esquerda, false, false, false, true)})||(${converter(direita, false)}))`
+    }
     const contexto_condicional = condição && ["!", "&&", "||"].includes(operador)
     const base = operador === "**"
       ? `(${converter(esquerda, false, false, contexto_condicional)})`

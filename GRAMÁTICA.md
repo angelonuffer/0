@@ -12,7 +12,7 @@ A análise léxica reconhece os seguintes tipos:
 | `texto` | `"abc"` |
 | `modelo_texto` | `` `abc` ``, `` `Olá ${nome}` `` |
 | `identificador` | `x`, `lista_1`, `_interno` |
-| `operador` | `=>`, `>=`, `<=`, `==`, `!=`, `===`, `!==`, `&&`, `\|\|`, `\|`, `\|>`, `+`, `*`, `/`, `%`, `**`, `>`, `<`, `!`, `-`, `?` |
+| `operador` | `=>`, `>=`, `<=`, `==`, `!=`, `===`, `!==`, `&&`, `\|\|`, `??`, `\|`, `\|>`, `+`, `*`, `/`, `%`, `**`, `>`, `<`, `!`, `-`, `?` |
 | `pontuação` | `...`, `[`, `]`, `{`, `}`, `(`, `)`, `;`, `:`, `#`, `$`, `=`, `@`, `\|` |
 
 Os símbolos são reconhecidos antes de identificadores e números conforme a ordem das regras léxicas. Espaços em branco e comentários não geram tokens.
@@ -386,6 +386,7 @@ A linguagem usa os seguintes operadores:
 | `!==` | desigualdade estrita |
 | `&&` | conjunção |
 | `\|\|` | disjunção |
+| `??` | valor alternativo para operando falso |
 | `? :` | seleção ternária |
 
 Os operadores binários são associados da esquerda para a direita.
@@ -403,8 +404,10 @@ Da maior para a menor precedência:
 6. `==`, `!=`, `===`, `!==`
 7. `&&`
 8. `||`
-9. `? :`
-10. Funções
+9. `??`
+10. `|>`
+11. `? :`
+12. Funções
 
 Exemplo:
 
@@ -423,6 +426,18 @@ A conjunção e a disjunção têm comportamento curto-circuitado:
 - `1 || expressão` produz `1` sem avaliar `expressão`.
 - Quando necessário, `&&` produz o valor da direita.
 - Quando necessário, `||` produz o valor da esquerda.
+
+O operador `??` produz o valor à esquerda quando ele é verdadeiro; caso
+contrário, avalia e produz o valor à direita. Valores falsos incluem `0`,
+texto vazio, `null` e `undefined`. Listas e objetos vazios são verdadeiros.
+Uma chave ausente em um acesso a objeto diretamente à esquerda de `??` é
+tratada como `undefined`; outros acessos a chaves ausentes continuam gerando
+erro. Por exemplo:
+
+```0
+$ opções = {}
+opções "minimo" ?? 1
+```
 
 Operações não finitas não são resolvidas para números JavaScript especiais; permanecem como operações ou blocos sintáticos, conforme o contexto.
 
