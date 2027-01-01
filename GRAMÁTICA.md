@@ -12,7 +12,7 @@ A análise léxica reconhece os seguintes tipos:
 | `texto` | `"abc"` |
 | `modelo_texto` | `` `abc` ``, `` `Olá ${nome}` `` |
 | `identificador` | `x`, `lista_1`, `_interno` |
-| `operador` | `=>`, `>=`, `<=`, `==`, `!=`, `&&`, `\|\|`, `\|`, `\|>`, `+`, `*`, `/`, `%`, `**`, `>`, `<`, `!`, `-`, `?` |
+| `operador` | `=>`, `>=`, `<=`, `==`, `!=`, `===`, `!==`, `&&`, `\|\|`, `\|`, `\|>`, `+`, `*`, `/`, `%`, `**`, `>`, `<`, `!`, `-`, `?` |
 | `pontuação` | `...`, `[`, `]`, `{`, `}`, `(`, `)`, `;`, `:`, `#`, `$`, `=`, `@`, `\|` |
 
 Os símbolos são reconhecidos antes de identificadores e números conforme a ordem das regras léxicas. Espaços em branco e comentários não geram tokens.
@@ -374,7 +374,7 @@ A linguagem usa os seguintes operadores:
 | `*` | multiplicação |
 | `/` | divisão |
 | `%` | resto da divisão |
-| `+` | adição |
+| `+` | adição ou concatenação de texto |
 | `-` | subtração |
 | `>` | maior que |
 | `>=` | maior ou igual a |
@@ -382,6 +382,8 @@ A linguagem usa os seguintes operadores:
 | `<=` | menor ou igual a |
 | `==` | igualdade |
 | `!=` | desigualdade |
+| `===` | igualdade estrita |
+| `!==` | desigualdade estrita |
 | `&&` | conjunção |
 | `\|\|` | disjunção |
 | `? :` | seleção ternária |
@@ -398,7 +400,7 @@ Da maior para a menor precedência:
 3. `*`, `/`, `%`
 4. `+`, `-`
 5. `>`, `>=`, `<`, `<=`
-6. `==`, `!=`
+6. `==`, `!=`, `===`, `!==`
 7. `&&`
 8. `||`
 9. `? :`
@@ -413,6 +415,7 @@ Exemplo:
 calcula `14`, pois `*` tem precedência maior que `+`.
 
 As comparações e igualdades usam os operadores correspondentes de JavaScript. Os valores booleanos podem aparecer internamente como números `1` e `0` na linguagem 0.
+O operador `+` também segue JavaScript: se um dos operandos for texto, converte o outro em texto e concatena os dois.
 
 A conjunção e a disjunção têm comportamento curto-circuitado:
 
