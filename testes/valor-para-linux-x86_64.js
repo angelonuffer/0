@@ -87,6 +87,28 @@ export default [
       assert.equal(memória.alocar(8), 0)
       assert.equal(memória.alocar(8), 8)
       assert.throws(() => memória.alocar(1), ErroDeAlocaçãoNativa)
+      assert.throws(() => memória.alocar(1, 3), ErroDeAlocaçãoNativa)
+      const alinhada = new MemóriaNativa(32)
+      assert.equal(alinhada.alocar(1), 0)
+      assert.equal(alinhada.alocar(1), 8)
+      alinhada.escrever(8, Buffer.from([42]))
+      assert.equal(alinhada.ler(8, 1)[0], 42)
+      assert.throws(() => alinhada.ler(31, 2), ErroDeAlocaçãoNativa)
+      const aninhado = representar_valor_nativo({
+        lista: [1, "x", { ativo: true, vazio: null }],
+      })
+      assert.equal(aninhado.tipo, TIPOS_VALOR_NATIVOS.OBJETO)
+      assert.equal(aninhado.referência % 8, 0)
+      assert.equal(aninhado.propriedades[0].valor.referência % 8, 0)
+      assert.throws(() => representar_valor_nativo([1], 1), ErroDeAlocaçãoNativa)
+      assert.throws(() => representar_valor_nativo("a".repeat(LIMITES_VALOR_NATIVO.TEXTO + 1)), RangeError)
+      assert.throws(() => representar_valor_nativo(Array(LIMITES_VALOR_NATIVO.LISTA + 1).fill(0)), RangeError)
+      assert.throws(() => representar_valor_nativo(Object.fromEntries(
+        Array.from({ length: LIMITES_VALOR_NATIVO.OBJETO + 1 }, (_, índice) => [`k${índice}`, 0]),
+      )), RangeError)
+      const circular = []
+      circular.push(circular)
+      assert.throws(() => representar_valor_nativo(circular), TypeError)
       assert.equal(LIMITES_VALOR_NATIVO.PROFUNDIDADE, 256)
       return true
     },
