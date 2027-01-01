@@ -36,6 +36,25 @@ Arquivos `.0` na mesma pasta ficam disponíveis como identificadores com o nome
 do arquivo sem a extensão. Eles só são lidos e avaliados quando o identificador
 é utilizado.
 
+## Gerar executável Linux x86_64
+
+O gerador ainda é experimental e pode ser usado diretamente a partir do
+repositório:
+
+```js
+import { writeFileSync } from "node:fs"
+import { avaliar } from "./fonte/módulo.js"
+import { valor_para_linux_x86_64 } from "./fonte/valor-para-linux-x86_64.js"
+
+const valor = avaliar('"olá"')
+writeFileSync("programa", valor_para_linux_x86_64(valor), { mode: 0o755 })
+```
+
+Por enquanto, valores concretos são impressos como pela CLI. Funções só são
+suportadas na forma `mensagem => [mensagem 0 ; 60 ; código]`, com código
+constante de 0 a 255. Outras funções e valores simbólicos geram erro: ainda não
+há compilação geral da máquina de estados, nem opção de geração na CLI.
+
 ## Usar com Vite
 
 Instale o plugin a partir do GitHub, fixando a dependência em um commit:
