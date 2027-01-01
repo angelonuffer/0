@@ -75,6 +75,7 @@ export default [
         ['o => @mesclar o { x: 3 }', { objeto: { x: 1 } }, { x: 1 }, { x: 3 }],
         ['k => @definir k 7 {}', "__proto__", "__proto__", { ["__proto__"]: 7 }],
         ['xs => @mapear (x => x * 2) [ ...xs ; 3 ]', [1, 2], [1, 2], [2, 4, 6]],
+        ['$ somar = x => y => x + y\nxs => @mapear (somar 2) xs', [3, 4], [3, 4], [5, 6]],
       ]
       for (const [código, argumento, argumento_js, esperado] of casos) {
         const função = avaliar(código)
