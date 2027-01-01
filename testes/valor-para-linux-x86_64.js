@@ -4,7 +4,14 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { spawnSync } from "node:child_process"
 import { avaliar } from "../fonte/módulo.js"
-import { valor_para_linux_x86_64 } from "../fonte/valor-para-linux-x86_64.js"
+import {
+  ErroDeAlocaçãoNativa,
+  LIMITES_VALOR_NATIVO,
+  MemóriaNativa,
+  TIPOS_VALOR_NATIVOS,
+  representar_valor_nativo,
+  valor_para_linux_x86_64,
+} from "../fonte/valor-para-linux-x86_64.js"
 
 const verificar = ({ fonte, stdout, status }) => {
   const binário = valor_para_linux_x86_64(avaliar(fonte))
@@ -58,6 +65,8 @@ export default [
     { fonte: "7", stdout: "7\n", status: 0 },
     { fonte: '"olá"', stdout: "olá\n", status: 0 },
     { fonte: `"${"x".repeat(131072)}"`, stdout: `${"x".repeat(131072)}\n`, status: 0 },
+    { fonte: "[1; \"x\"]", stdout: "1,x\n", status: 0 },
+    { fonte: '{ "a": 1 }', stdout: '{"a":1}\n', status: 0 },
     { fonte: "mensagem => [mensagem 0 ; 60 ; 7]", stdout: "", status: 7 },
     { fonte: "mensagem => [mensagem 0 ; 60 ; 0]", stdout: "", status: 0 },
   ].map(argumento => ({ função: verificar, argumento, retorno_esperado: true })),
@@ -66,6 +75,19 @@ export default [
     função: () => {
       assert.throws(() => valor_para_linux_x86_64(avaliar('mensagem => [mensagem 0 ; 1 ; 1 ; "olá"]')), /não suportada/)
       assert.throws(() => valor_para_linux_x86_64(() => { throw new Error("não executar") }), /não suportado/)
+      assert.equal(TIPOS_VALOR_NATIVOS.AUSENTE, 0)
+      assert.equal(TIPOS_VALOR_NATIVOS.NÚMERO, 3)
+      assert.equal(representar_valor_nativo(undefined).tipo, TIPOS_VALOR_NATIVOS.AUSENTE)
+      assert.equal(representar_valor_nativo(null).tipo, TIPOS_VALOR_NATIVOS.NULO)
+      assert.ok(Number.isNaN(representar_valor_nativo(NaN).valor))
+      assert.equal(representar_valor_nativo({ a: 1 }).tipo, TIPOS_VALOR_NATIVOS.OBJETO)
+      assert.equal(representar_valor_nativo([1, "x"]).tipo, TIPOS_VALOR_NATIVOS.LISTA)
+      assert.throws(() => representar_valor_nativo({ a: { b: 1 } }, 8), ErroDeAlocaçãoNativa)
+      const memória = new MemóriaNativa(16)
+      assert.equal(memória.alocar(8), 0)
+      assert.equal(memória.alocar(8), 8)
+      assert.throws(() => memória.alocar(1), ErroDeAlocaçãoNativa)
+      assert.equal(LIMITES_VALOR_NATIVO.PROFUNDIDADE, 256)
       return true
     },
     retorno_esperado: true,
