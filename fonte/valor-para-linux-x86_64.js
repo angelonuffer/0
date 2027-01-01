@@ -1,6 +1,63 @@
 const BASE = 0x400000
 const INÍCIO_CÓDIGO = 64 + 56
 
+export const TIPOS_VALOR_NATIVOS = Object.freeze({
+  AUSENTE: 0,
+  NULO: 1,
+  BOOLEANO: 2,
+  NÚMERO: 3,
+  TEXTO: 4,
+  LISTA: 5,
+  OBJETO: 6,
+  FUNÇÃO: 7,
+})
+
+export const LIMITES_VALOR_NATIVO = Object.freeze({
+  MEMÓRIA: 16 * 1024 * 1024,
+  TEXTO: 16 * 1024 * 1024,
+  LISTA: 1_000_000,
+  OBJETO: 100_000,
+  PROFUNDIDADE: 256,
+  EXECUTÁVEL: 0x7fffffff,
+})
+
+export class ErroDeAlocaçãoNativa extends Error {
+  constructor(mensagem) {
+    super(mensagem)
+    this.name = "ErroDeAlocaçãoNativa"
+  }
+}
+
+export class MemóriaNativa {
+  constructor(limite = LIMITES_VALOR_NATIVO.MEMÓRIA) {
+    if (!Number.isSafeInteger(limite) || limite < 0) {
+      throw new RangeError("Limite de memória nativa inválido")
+    }
+    this.limite = limite
+    this.posição = 0
+  }
+
+  alocar(tamanho, alinhamento = 8) {
+    if (!Number.isSafeInteger(tamanho) || tamanho < 0) {
+      throw new ErroDeAlocaçãoNativa("Tamanho de alocação inválido")
+    }
+    if (!Number.isSafeInteger(alinhamento) || alinhamento < 1) {
+      throw new ErroDeAlocaçãoNativa("Alinhamento de alocação inválido")
+    }
+    const posição = Math.ceil(this.posição / alinhamento) * alinhamento
+    if (tamanho > this.limite - posição) {
+      throw new ErroDeAlocaçãoNativa("Limite de memória nativa excedido")
+    }
+    const início = posição
+    this.posição = posição + tamanho
+    return início
+  }
+
+  restante() {
+    return this.limite - this.posição
+  }
+}
+
 const elf = (código, dados = Buffer.alloc(0)) => {
   const tamanho = INÍCIO_CÓDIGO + código.length + dados.length
   const cabeçalho = Buffer.alloc(INÍCIO_CÓDIGO)
@@ -32,14 +89,16 @@ const encerrar = código => Buffer.from([
 
 const escrever = texto => {
   const dados = Buffer.from(texto, "utf8")
-  if (dados.length > 0x7fffffff) throw new RangeError("Texto excede o limite do executável")
+  if (dados.length > LIMITES_VALOR_NATIVO.EXECUTÁVEL) {
+    throw new RangeError("Texto excede o limite do executável")
+  }
   const código = Buffer.from([
-    0x48, 0x8d, 0x35, 0, 0, 0, 0, // lea rsi, [rip + dados]
-    0xba, 0, 0, 0, 0, // mov edx, tamanho
-    0xb8, 1, 0, 0, 0, // nova tentativa de write
+    0x48, 0x8d, 0x35, 0, 0, 0, 0,
+    0xba, 0, 0, 0, 0,
+    0xb8, 1, 0, 0, 0,
     0xbf, 1, 0, 0, 0,
     0x0f, 0x05,
-    0x48, 0x83, 0xf8, 0xfc, // EINTR
+    0x48, 0x83, 0xf8, 0xfc,
     0x74, 0xee,
     0x48, 0x85, 0xc0,
     0x7e, 0x14,
@@ -54,17 +113,130 @@ const escrever = texto => {
   return elf(código, dados)
 }
 
-const é_valor_concreto = (valor, visitados = new Set()) => {
-  if (typeof valor === "string" || typeof valor === "boolean" || typeof valor === "number") return true
-  if (valor === null || typeof valor !== "object" || visitados.has(valor)) return false
+const é_função = valor => valor?.função !== undefined
+
+const objeto_nativo = valor => {
+  if (valor?.objeto !== undefined && valor.membros === undefined) return valor.objeto
+  if (valor !== null
+    && typeof valor === "object"
+    && valor.objeto === undefined
+    && valor.função === undefined
+    && valor.identificador === undefined
+    && valor.aplicação === undefined
+    && valor.operação === undefined
+    && valor.membros === undefined
+    && valor.número === undefined
+    && valor.texto === undefined
+    && valor.booleano === undefined) return valor
+  return
+}
+
+export const é_valor_nativo = (valor, visitados = new Set(), profundidade = 0) => {
+  if (profundidade > LIMITES_VALOR_NATIVO.PROFUNDIDADE) return false
+  if (valor === undefined || valor === null) return true
+  if (typeof valor === "string") return Buffer.byteLength(valor, "utf8") <= LIMITES_VALOR_NATIVO.TEXTO
+  if (typeof valor === "boolean" || typeof valor === "number") return true
+  if (typeof valor !== "object" || visitados.has(valor)) return false
   visitados.add(valor)
   let válido
-  if (Array.isArray(valor)) válido = valor.every(item => é_valor_concreto(item, visitados))
-  else if (valor.objeto !== undefined && valor.membros === undefined) {
-    válido = Object.values(valor.objeto).every(item => é_valor_concreto(item, visitados))
-  } else válido = false
+  if (é_função(valor)) válido = true
+  else if (Array.isArray(valor)) {
+    válido = valor.length <= LIMITES_VALOR_NATIVO.LISTA
+      && valor.every(item => é_valor_nativo(item, visitados, profundidade + 1))
+  } else {
+    const objeto = objeto_nativo(valor)
+    if (objeto === undefined) válido = false
+    else {
+      const propriedades = Object.keys(objeto)
+      válido = propriedades.length <= LIMITES_VALOR_NATIVO.OBJETO
+        && propriedades.every(chave => é_valor_nativo(objeto[chave], visitados, profundidade + 1))
+    }
+  }
   visitados.delete(valor)
   return válido
+}
+
+export const representar_valor_nativo = (valor, limite = LIMITES_VALOR_NATIVO.MEMÓRIA) => {
+  const memória = new MemóriaNativa(limite)
+  const visitados = new WeakSet()
+
+  const representar = (item, profundidade = 0) => {
+    if (profundidade > LIMITES_VALOR_NATIVO.PROFUNDIDADE) {
+      throw new RangeError("Profundidade de valor excede o limite nativo")
+    }
+    if (item === undefined) return { tipo: TIPOS_VALOR_NATIVOS.AUSENTE }
+    if (item === null) return { tipo: TIPOS_VALOR_NATIVOS.NULO }
+    if (typeof item === "boolean") {
+      return { tipo: TIPOS_VALOR_NATIVOS.BOOLEANO, valor: item }
+    }
+    if (typeof item === "number") {
+      // NaN and infinities remain IEEE-754 numbers and are not coerced to strings.
+      const representação = Buffer.allocUnsafe(8)
+      representação.writeDoubleLE(item, 0)
+      memória.alocar(8)
+      return { tipo: TIPOS_VALOR_NATIVOS.NÚMERO, valor: item, bytes: representação }
+    }
+    if (typeof item === "string") {
+      const dados = Buffer.from(item, "utf8")
+      if (dados.length > LIMITES_VALOR_NATIVO.TEXTO) {
+        throw new RangeError("Texto excede o limite nativo")
+      }
+      const referência = memória.alocar(dados.length)
+      return { tipo: TIPOS_VALOR_NATIVOS.TEXTO, comprimento: dados.length, referência, dados }
+    }
+    if (typeof item !== "object") {
+      throw new TypeError("Tipo JavaScript não suportado pela representação nativa")
+    }
+    if (visitados.has(item)) {
+      throw new TypeError("Referência circular não suportada pela representação nativa")
+    }
+    visitados.add(item)
+    try {
+      if (é_função(item)) {
+        const constante = código_de_saída_constante(item)
+        return {
+          tipo: TIPOS_VALOR_NATIVOS.FUNÇÃO,
+          representável: constante !== undefined,
+          código_de_saída: constante,
+        }
+      }
+      if (Array.isArray(item)) {
+        if (item.length > LIMITES_VALOR_NATIVO.LISTA) {
+          throw new RangeError("Lista excede o limite nativo")
+        }
+        const elementos = item.map(elemento => representar(elemento, profundidade + 1))
+        const referência = memória.alocar(elementos.length * 8)
+        return { tipo: TIPOS_VALOR_NATIVOS.LISTA, comprimento: elementos.length, referência, elementos }
+      }
+      const objeto = objeto_nativo(item)
+      if (objeto === undefined) {
+        throw new TypeError("Valor simbólico não suportado pela representação nativa")
+      }
+      const entradas = Object.entries(objeto)
+      if (entradas.length > LIMITES_VALOR_NATIVO.OBJETO) {
+        throw new RangeError("Objeto excede o limite nativo")
+      }
+      const propriedades = entradas.map(([chave, elemento]) => {
+        const dados = Buffer.from(chave, "utf8")
+        if (dados.length > LIMITES_VALOR_NATIVO.TEXTO) {
+          throw new RangeError("Chave excede o limite nativo")
+        }
+        const referência = memória.alocar(dados.length)
+        return {
+          chave,
+          chave_referência: referência,
+          chave_dados: dados,
+          valor: representar(elemento, profundidade + 1),
+        }
+      })
+      const referência = memória.alocar(propriedades.length * 16)
+      return { tipo: TIPOS_VALOR_NATIVOS.OBJETO, comprimento: propriedades.length, referência, propriedades }
+    } finally {
+      visitados.delete(item)
+    }
+  }
+
+  return representar(valor)
 }
 
 const código_de_saída_constante = valor => {
@@ -77,12 +249,48 @@ const código_de_saída_constante = valor => {
   return corpo[2]
 }
 
+const texto_do_número = número => {
+  if (Object.is(número, -0)) return "-0"
+  return String(número)
+}
+
+export const formatar_valor_nativo = valor => {
+  if (valor === undefined) return "undefined"
+  if (valor === null) return "null"
+  if (typeof valor === "number") return texto_do_número(valor)
+  if (typeof valor === "boolean") return String(valor)
+  if (typeof valor === "string") return valor
+  if (Array.isArray(valor)) {
+    return valor.map(item => item === null ? "null"
+      : item === undefined ? ""
+        : typeof item === "string" ? item
+          : typeof item === "number" ? texto_do_número(item)
+            : typeof item === "boolean" ? String(item)
+              : Array.isArray(item) ? formatar_valor_nativo(item)
+                : "{}").join(",")
+  }
+  if (valor?.objeto !== undefined && valor.membros === undefined) {
+    return JSON.stringify(valor.objeto)
+  }
+  if (valor?.função !== undefined) return "[função]"
+  if (typeof valor === "object") return "{}"
+  return String(valor)
+}
+
+export const valor_para_representação_nativa = valor =>
+  representar_valor_nativo(valor)
+
+export const representar_valor_linux_x86_64 = valor =>
+  representar_valor_nativo(valor)
+
 export const valor_para_linux_x86_64 = valor => {
-  if (valor?.função !== undefined) {
+  if (é_função(valor)) {
     const código = código_de_saída_constante(valor)
     if (código !== undefined) return elf(encerrar(código))
     throw new Error("Função não suportada pelo gerador Linux x86_64")
   }
-  if (!é_valor_concreto(valor)) throw new Error("Valor não suportado pelo gerador Linux x86_64")
-  return escrever(`${valor}\n`)
+  if (!é_valor_nativo(valor)) {
+    throw new Error("Valor não suportado pelo gerador Linux x86_64")
+  }
+  return escrever(`${formatar_valor_nativo(valor)}\n`)
 }
