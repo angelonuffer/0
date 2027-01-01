@@ -165,6 +165,16 @@ $ pessoa = { "nome": "Alice" }
 
 Membros posteriores substituem membros anteriores.
 
+Um membro `-"chave"` remove essa chave do objeto que está sendo construído:
+
+```0
+{ ...pessoa ; -"idade" }
+```
+
+A chave deve ser um texto literal. A remoção não altera os objetos propagados
+e não causa erro se a chave estiver ausente. Os membros são processados na
+ordem: uma propriedade ou propagação posterior pode adicionar a chave novamente.
+
 ### 4.6 Operações de coleções
 
 `@-` cria um novo objeto sem a propriedade indicada, sem alterar o objeto

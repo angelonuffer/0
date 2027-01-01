@@ -135,6 +135,10 @@ const membro_do_objeto = alternativa(
     ([, valor]) => ({ espalhamento: valor }),
   ),
   mapear(
+    sequência(símbolo("-"), tipo("texto")),
+    ([, chave]) => ({ remoção: chave.texto.slice(1, -1) }),
+  ),
+  mapear(
     sequência(
       alternativa(tipo("texto"), tipo("identificador")),
       símbolo(":"),
@@ -159,9 +163,9 @@ const objeto = mapear(
   ([, membros]) => {
     return {
       objeto: Object.fromEntries(
-        membros.filter(membro => !membro.espalhamento).map(membro => membro),
+        membros.filter(Array.isArray),
       ),
-      ...(membros.some(membro => membro.espalhamento !== undefined)
+      ...(membros.some(membro => membro.espalhamento !== undefined || membro.remoção !== undefined)
         ? { membros }
         : {}),
     }

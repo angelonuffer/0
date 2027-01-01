@@ -207,11 +207,19 @@ const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = fal
   if (árvore.membros !== undefined) {
     const membros = árvore.membros.map(membro => membro.espalhamento !== undefined
       ? { espalhamento: transformar(membro.espalhamento, ambiente) }
-      : [membro[0], transformar(membro[1], ambiente)])
+      : membro.remoção !== undefined
+        ? membro
+        : [membro[0], transformar(membro[1], ambiente)])
     const entradas = []
     let diferido = false
 
     for (const membro of membros) {
+      if (membro.remoção !== undefined) {
+        for (let índice = entradas.length - 1; índice >= 0; índice--) {
+          if (entradas[índice][0] === membro.remoção) entradas.splice(índice, 1)
+        }
+        continue
+      }
       if (membro.espalhamento === undefined) {
         entradas.push(membro)
         continue

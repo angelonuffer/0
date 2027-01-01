@@ -67,6 +67,17 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false,
 
   if (árvore?.objeto !== undefined) {
     if (árvore.membros !== undefined) {
+      if (árvore.membros.some(membro => membro.remoção !== undefined)) {
+        return árvore.membros.reduce((objeto, membro) => {
+          if (membro.remoção !== undefined) {
+            return `((o)=>{delete o[${JSON.stringify(membro.remoção)}];return o})(${objeto})`
+          }
+          const propriedade = membro.espalhamento !== undefined
+            ? `...${converter(membro.espalhamento, false)}`
+            : `${membro[0] === "__proto__" ? '["__proto__"]' : JSON.stringify(membro[0])}:${converter(membro[1], false)}`
+          return `({...${objeto},${propriedade}})`
+        }, "({})")
+      }
       const propriedades = árvore.membros.map(membro => membro.espalhamento !== undefined
         ? `...${converter(membro.espalhamento, false)}`
         : `${membro[0] === "__proto__" ? '["__proto__"]' : JSON.stringify(membro[0])}:${converter(membro[1], false)}`)
