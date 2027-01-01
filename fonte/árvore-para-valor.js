@@ -191,7 +191,6 @@ const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = fal
   }
 
   if (árvore.função !== undefined) {
-    if (árvore.função.ambiente instanceof Map) return árvore
     const ambiente_da_função = new Map(ambiente)
     for (const nome of nomes_do_parâmetro(árvore.função.parâmetro)) {
       ambiente_da_função.delete(nome)
@@ -538,7 +537,9 @@ const aplicar_intrínseca = (nome, argumentos, ambiente) => {
     if ((é_simbólico(primeiro) && !árvore_para_intrínseca(primeiro)) || é_simbólico(segundo)) return indefinido_simbólico
     if (!Array.isArray(segundo)) throw new ErroDeExecução(`Operação mapear espera lista: ${descrever_valor(segundo)}`)
     if (primeiro?.função === undefined && !árvore_para_intrínseca(primeiro)) throw new ErroDeExecução(`Operação mapear espera função: ${descrever_valor(primeiro)}`)
-    return segundo.map(item => transformar({ aplicação: { função: primeiro, argumento: item } }, ambiente))
+    return segundo.map(item => primeiro?.função !== undefined
+      ? aplicar_função(primeiro, item)
+      : transformar({ aplicação: { função: primeiro, argumento: item } }, ambiente))
   }
 }
 

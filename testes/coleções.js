@@ -43,6 +43,14 @@ export default [
     valor: [{ objeto: { nome: "A", ativo: 1 } }, { objeto: { nome: "B", ativo: 1 } }],
   }),
   ...teste({
+    entrada: bloco(`
+      $ somar = x => y => x + y
+      @mapear (somar 2) [ 3 ; 4 ]
+    `),
+    valor: [5, 6],
+    js: "[5,6]",
+  }),
+  ...teste({
     entrada: '@buscar (0 - 1) 9 [1]',
     erro_execução: "Operação buscar espera índice inteiro não negativo: número (-1)",
   }),
