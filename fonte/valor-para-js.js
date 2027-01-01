@@ -42,7 +42,11 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false,
 
   if (árvore?.booleano !== undefined) return String(árvore.booleano)
 
-  if (árvore?.lista !== undefined) return `[${árvore.lista.map(item => converter(item, false)).join(",")}]`
+  if (árvore?.lista !== undefined) {
+    return `[${árvore.lista.map(item => item.espalhamento !== undefined
+      ? `...${converter(item.espalhamento, false)}`
+      : converter(item, false)).join(",")}]`
+  }
 
   if (árvore?.função !== undefined) {
     const { parâmetro, corpo } = árvore.função

@@ -81,6 +81,15 @@ export default [
   })),
   {
     função: () => {
+      const entrada = "x => x ?? [1; ...[2]]"
+      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos(entrada), posição: 0 }).valor
+      return Function(`return ${valor_para_js(árvore_para_valor(árvore))}`)()(0)
+    },
+    argumento: 0,
+    retorno_esperado: [1, 2],
+  },
+  {
+    função: () => {
       const entrada = "x => x ?? (1 2)"
       const árvore = símbolos_para_árvore({ entrada: código_para_símbolos(entrada), posição: 0 }).valor
       const função = Function(`return ${valor_para_js(árvore_para_valor(árvore))}`)()
