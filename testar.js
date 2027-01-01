@@ -7,6 +7,7 @@ import texto from "./testes/texto.js"
 import lista from "./testes/lista.js"
 import região from "./testes/região.js"
 import objeto from "./testes/objeto.js"
+import coleções from "./testes/coleções.js"
 import função from "./testes/função.js"
 import importação from "./testes/importação.js"
 import vite from "./testes/vite.js"
@@ -28,6 +29,7 @@ const resultado = await testar([
   ...lista,
   ...região,
   ...objeto,
+  ...coleções,
   ...função,
   ...importação,
   ...vite,

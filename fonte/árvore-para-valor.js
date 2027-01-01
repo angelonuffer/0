@@ -22,6 +22,15 @@ const é_simbólico = valor => valor !== null
   && valor.objeto === undefined
   && valor.função === undefined
 
+const contém_valor_simbólico = valor => {
+  if (é_simbólico(valor)) return true
+  if (Array.isArray(valor)) return valor.some(contém_valor_simbólico)
+  if (valor?.objeto !== undefined) {
+    return valor.membros !== undefined || Object.values(valor.objeto).some(contém_valor_simbólico)
+  }
+  return false
+}
+
 const descrever_valor = valor => {
   const tipo = valor === undefined ? "ausente"
     : valor === null ? "nulo"
@@ -207,11 +216,22 @@ const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = fal
   if (árvore.membros !== undefined) {
     const membros = árvore.membros.map(membro => membro.espalhamento !== undefined
       ? { espalhamento: transformar(membro.espalhamento, ambiente) }
-      : [membro[0], transformar(membro[1], ambiente)])
+      : membro.remoção !== undefined
+        ? membro
+        : [membro[0], transformar(membro[1], ambiente)])
     const entradas = []
     let diferido = false
 
     for (const membro of membros) {
+      if (membro.remoção !== undefined) {
+        for (let índice = entradas.length - 1; índice >= 0; índice--) {
+          if (entradas[índice][0] === membro.remoção) {
+            if (contém_valor_simbólico(entradas[índice][1])) diferido = true
+            entradas.splice(índice, 1)
+          }
+        }
+        continue
+      }
       if (membro.espalhamento === undefined) {
         entradas.push(membro)
         continue
@@ -244,9 +264,15 @@ const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = fal
   }
 
   if (árvore.lista !== undefined) {
-    return árvore.lista.flatMap(item => item.espalhamento !== undefined
-      ? [...transformar(item.espalhamento, ambiente)]
-      : [transformar(item, ambiente)])
+    const itens = árvore.lista.map(item => item.espalhamento !== undefined
+      ? { espalhamento: transformar(item.espalhamento, ambiente) }
+      : transformar(item, ambiente))
+    if (itens.some(item => item?.espalhamento !== undefined && é_simbólico(item.espalhamento))) {
+      return { lista: itens }
+    }
+    return itens.flatMap(item => item?.espalhamento !== undefined
+      ? [...item.espalhamento]
+      : [item])
   }
 
   if (árvore.bloco) {
@@ -308,6 +334,16 @@ const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = fal
   if (árvore.aplicação) {
     const função = transformar(árvore.aplicação.função, ambiente)
     const argumento = transformar(árvore.aplicação.argumento, ambiente)
+    if (árvore_para_intrínseca(função)) {
+      const { intrínseca, argumentos } = função
+      const recebidos = [...argumentos, argumento]
+      const aridade = { "%": 2 }[intrínseca]
+      if (recebidos.length < aridade) return { intrínseca, argumentos: recebidos }
+      const resultado = aplicar_intrínseca(intrínseca, recebidos, ambiente)
+      return resultado === indefinido_simbólico
+        ? { aplicação: { função, argumento } }
+        : resultado
+    }
     if (função?.função?.parâmetro !== undefined) {
       const estado = ambiente.get(símbolo_estado_recursão)
         ?? função.função.ambiente?.get?.(símbolo_estado_recursão)
@@ -475,6 +511,22 @@ const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = fal
   return Object.fromEntries(
     Object.entries(árvore).map(([chave, valor]) => [chave, transformar(valor, ambiente)]),
   )
+}
+
+const indefinido_simbólico = Symbol("operação simbólica")
+const árvore_para_intrínseca = valor => typeof valor?.intrínseca === "string"
+  && Array.isArray(valor.argumentos)
+
+const aplicar_intrínseca = (nome, argumentos, ambiente) => {
+  const [primeiro, segundo] = argumentos
+  if (nome === "%") {
+    if ((é_simbólico(primeiro) && !árvore_para_intrínseca(primeiro)) || é_simbólico(segundo)) return indefinido_simbólico
+    if (!Array.isArray(segundo)) throw new ErroDeExecução(`Operação @% espera lista: ${descrever_valor(segundo)}`)
+    if (primeiro?.função === undefined && !árvore_para_intrínseca(primeiro)) throw new ErroDeExecução(`Operação @% espera função: ${descrever_valor(primeiro)}`)
+    return segundo.map(item => primeiro?.função !== undefined
+      ? aplicar_função(primeiro, item)
+      : transformar({ aplicação: { função: primeiro, argumento: item } }, ambiente))
+  }
 }
 
 export const árvore_para_valor = (árvore, ambiente = new Map()) =>

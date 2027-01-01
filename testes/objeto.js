@@ -1,6 +1,121 @@
 import { bloco, teste } from "./comum.js"
+import assert from "node:assert/strict"
+import { avaliar } from "../fonte/módulo.js"
+import { aplicar_função } from "../fonte/árvore-para-valor.js"
+import { valor_para_js } from "../fonte/valor-para-js.js"
 
 export default [
+  ...teste({
+    entrada: '{ a: 1 ; -"a" ; b: 2 }',
+    árvore: {
+      objeto: { a: { número: "1" }, b: { número: "2" } },
+      membros: [
+        ["a", { número: "1" }],
+        { remoção: "a" },
+        ["b", { número: "2" }],
+      ],
+    },
+    valor: { objeto: { b: 2 } },
+    js: '({"b":2})',
+  }),
+  ...teste({
+    entrada: bloco(`
+      $ original = { a: 1 ; b: 2 }
+      [ original ; { ...original ; -"a" } ; { ...original ; -"ausente" } ]
+    `),
+    valor: [{ objeto: { a: 1, b: 2 } }, { objeto: { b: 2 } }, { objeto: { a: 1, b: 2 } }],
+    js: '[({"a":1,"b":2}),({"b":2}),({"a":1,"b":2})]',
+  }),
+  ...teste({
+    entrada: '{ a: 1 ; -"a" ; a: 2 ; -"a" ; ...{ a: 3 } }',
+    valor: { objeto: { a: 3 } },
+    js: '({"a":3})',
+  }),
+  ...teste({
+    entrada: '{ ...{ "__proto__": 1 ; "": 2 } ; -"__proto__" ; -"" ; -"ausente" }',
+    valor: { objeto: {} },
+    js: '({})',
+  }),
+  {
+    função: () => {
+      const casos = [
+        ['o => { ...o ; -"x" }', { y: 2 }],
+        ['o => { -"x" ; ...o }', { x: 1, y: 2 }],
+        ['o => { ...o ; -"x" ; x: 3 }', { y: 2, x: 3 }],
+        ['o => { ...o ; x: 3 ; -"x" ; -"x" }', { y: 2 }],
+        ['o => { ...o ; -"x" ; ...o }', { y: 2, x: 1 }],
+      ]
+      for (const [código, esperado] of casos) {
+        const função = avaliar(código)
+        const original = { x: 1, y: 2 }
+        const interpretado = aplicar_função(função, { objeto: original })
+        const executável = Function(`return (${valor_para_js(função)})`)()
+        const gerado = executável(original)
+        assert.deepStrictEqual(interpretado.objeto, esperado)
+        assert.deepStrictEqual(gerado, esperado)
+        assert.notStrictEqual(interpretado.objeto, original)
+        assert.notStrictEqual(gerado, original)
+        assert.deepStrictEqual(original, { x: 1, y: 2 })
+      }
+      return true
+    },
+    argumento: undefined,
+    retorno_esperado: true,
+  },
+  {
+    função: () => {
+      const função = avaliar('o => { ...o ; -"__proto__" ; a: 3 }')
+      const entrada = { ["__proto__"]: 1, a: 2 }
+      const resultado = Function(`return (${valor_para_js(função)})`)()(entrada)
+      assert.equal(Object.getPrototypeOf(resultado), Object.prototype)
+      assert.equal(Object.hasOwn(resultado, "__proto__"), false)
+      assert.equal(Object.hasOwn(entrada, "__proto__"), true)
+      assert.equal(resultado.a, 3)
+      return true
+    },
+    argumento: undefined,
+    retorno_esperado: true,
+  },
+  {
+    função: () => {
+      const função = avaliar('f => { a: f 1 ; -"a" ; b: f 2 }')
+      const chamadas = []
+      const executável = Function(`return (${valor_para_js(função)})`)()
+      assert.deepStrictEqual(executável(valor => {
+        chamadas.push(valor)
+        return valor
+      }), { b: 2 })
+      assert.deepStrictEqual(chamadas, [1, 2])
+      return true
+    },
+    argumento: undefined,
+    retorno_esperado: true,
+  },
+  {
+    função: () => {
+      for (const código of [
+        'f => { a: f 1 ; -"a" }',
+        'f => { a: [ f 1 ] ; -"a" }',
+      ]) {
+        assert.throws(() => aplicar_função(avaliar(código), 7), /Aplicação de valor não aplicável/)
+      }
+      return true
+    },
+    argumento: undefined,
+    retorno_esperado: true,
+  },
+  {
+    função: () => {
+      const função = avaliar('o => { ...o ; -"\\n" }')
+      const entrada = { "\\n": 1, n: 2 }
+      const resultado = Function(`return (${valor_para_js(função)})`)()(entrada)
+      assert.deepStrictEqual(resultado, { n: 2 })
+      assert.deepStrictEqual(entrada, { "\\n": 1, n: 2 })
+      return true
+    },
+    argumento: undefined,
+    retorno_esperado: true,
+  },
   ...teste({
     entrada: '{ nome: 1 } "idade"',
     erro_execução: 'Chave inexistente em objeto: texto ("idade"). AST: {"aplicação":{"função":{"objeto":{"nome":{"número":"1"}}},"argumento":{"texto":"\\"idade\\""}}}',

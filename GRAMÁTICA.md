@@ -165,7 +165,51 @@ $ pessoa = { "nome": "Alice" }
 
 Membros posteriores substituem membros anteriores.
 
-### 4.6 Agrupamento
+Um membro `-"chave"` remove essa chave do objeto que está sendo construído:
+
+```0
+{ ...pessoa ; -"idade" }
+```
+
+A chave deve ser um texto literal. A remoção não altera os objetos propagados
+e não causa erro se a chave estiver ausente. Os membros são processados na
+ordem: uma propriedade ou propagação posterior pode adicionar a chave novamente.
+
+### 4.6 Operações de coleções
+
+Para adicionar ou substituir uma propriedade, use a propagação em um literal
+de objeto:
+
+```0
+{ ...objeto ; prop: valor }
+```
+
+Para mesclar objetos, use a propagação em um literal de objeto; membros
+posteriores prevalecem:
+
+```0
+{ ...objeto_1 ; ...objeto_2 }
+```
+
+A busca de uma chave ausente pode usar `??`, que já trata o acesso ao objeto
+como `undefined` nesse contexto:
+
+```0
+objeto "chave" ?? alternativa
+```
+
+`@% função lista` aplica a função a cada elemento e retorna uma nova lista,
+na ordem original. As operações permanecem simbólicas quando seus operandos
+necessários não são conhecidos. Por exemplo:
+
+```0
+$ original = { nome: "Alice" }
+$ atualizado = { ...original ; nome: "Bia" }
+$ nomes = [ original "nome" ; atualizado "nome" ]
+nomes |> @% (nome => nome + "!")
+```
+
+### 4.7 Agrupamento
 
 Parênteses alteram a associação das expressões:
 

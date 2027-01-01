@@ -30,9 +30,16 @@ const agrupamento = estado => mapear(
 )(estado)
 
 const prefixo = alternativa(
-  mapear(
-    sequência(símbolo("@"), tipo("texto")),
-    ([, texto]) => ({ módulo: texto.texto }),
+  então(
+    símbolo("@"),
+    () => prever(
+      mapear(observar(0), token => token?.tipo === "texto"),
+      mapear(tipo("texto"), texto => ({ módulo: texto.texto })),
+      mapear(
+        símbolo("%"),
+        operador => ({ intrínseca: operador.valor, argumentos: [] }),
+      ),
+    ),
   ),
   então(
     alternativa(símbolo("!"), símbolo("#")),
@@ -128,6 +135,10 @@ const membro_do_objeto = alternativa(
     ([, valor]) => ({ espalhamento: valor }),
   ),
   mapear(
+    sequência(símbolo("-"), tipo("texto")),
+    ([, chave]) => ({ remoção: chave.texto.slice(1, -1) }),
+  ),
+  mapear(
     sequência(
       alternativa(tipo("texto"), tipo("identificador")),
       símbolo(":"),
@@ -152,9 +163,9 @@ const objeto = mapear(
   ([, membros]) => {
     return {
       objeto: Object.fromEntries(
-        membros.filter(membro => !membro.espalhamento).map(membro => membro),
+        membros.filter(Array.isArray),
       ),
-      ...(membros.some(membro => membro.espalhamento !== undefined)
+      ...(membros.some(membro => membro.espalhamento !== undefined || membro.remoção !== undefined)
         ? { membros }
         : {}),
     }

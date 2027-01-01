@@ -2,6 +2,10 @@ const operadores_booleanos = new Set(["!", ">", ">=", "<", "<=", "==", "!=", "==
 
 const identificador_js = nome => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(nome)
 
+const intrínsecas_js = {
+  "%": `f=>lista=>{if(typeof f!=="function"||!Array.isArray(lista))throw Error("Argumentos inválidos para @%");return lista.map(x=>f(x))}`,
+}
+
 const padrão_para_js = padrão => {
   if (typeof padrão === "string") return padrão
   if (padrão?.objeto !== undefined) {
@@ -42,6 +46,11 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false,
 
   if (árvore?.booleano !== undefined) return String(árvore.booleano)
 
+  if (árvore?.intrínseca !== undefined) {
+    return `(${intrínsecas_js[árvore.intrínseca]})`
+      + árvore.argumentos.map(argumento => `(${converter(argumento, false)})`).join("")
+  }
+
   if (árvore?.lista !== undefined) {
     return `[${árvore.lista.map(item => item.espalhamento !== undefined
       ? `...${converter(item.espalhamento, false)}`
@@ -57,13 +66,24 @@ const converter = (árvore, topo, corpo_de_função = false, condição = false,
 
   if (árvore?.objeto !== undefined) {
     if (árvore.membros !== undefined) {
+      if (árvore.membros.some(membro => membro.remoção !== undefined)) {
+        return árvore.membros.reduce((objeto, membro) => {
+          if (membro.remoção !== undefined) {
+            return `((o)=>{delete o[${JSON.stringify(membro.remoção)}];return o})(${objeto})`
+          }
+          const propriedade = membro.espalhamento !== undefined
+            ? `...${converter(membro.espalhamento, false)}`
+            : `${membro[0] === "__proto__" ? '["__proto__"]' : JSON.stringify(membro[0])}:${converter(membro[1], false)}`
+          return `({...${objeto},${propriedade}})`
+        }, "({})")
+      }
       const propriedades = árvore.membros.map(membro => membro.espalhamento !== undefined
         ? `...${converter(membro.espalhamento, false)}`
-        : `${JSON.stringify(membro[0])}:${converter(membro[1], false)}`)
+        : `${membro[0] === "__proto__" ? '["__proto__"]' : JSON.stringify(membro[0])}:${converter(membro[1], false)}`)
       return `({${propriedades.join(",")}})`
     }
     const propriedades = Object.entries(árvore.objeto)
-      .map(([chave, valor]) => `${JSON.stringify(chave)}:${converter(valor, false)}`)
+      .map(([chave, valor]) => `${chave === "__proto__" ? '["__proto__"]' : JSON.stringify(chave)}:${converter(valor, false)}`)
       .join(",")
     return `({${propriedades}})`
   }
