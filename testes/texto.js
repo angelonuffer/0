@@ -1,6 +1,26 @@
 import { bloco, teste } from "./comum.js"
 
 export default [
+  ...teste({ entrada: '"a" + "b"', valor: "ab", js: '"ab"' }),
+  ...teste({ entrada: '"a" + 2', valor: "a2" }),
+  ...teste({ entrada: '2 + "a"', valor: "2a" }),
+  ...teste({ entrada: '"6" - 2', valor: 4 }),
+  ...teste({
+    entrada: '"a" - 2',
+    valor: { operação: { operador: "-", esquerda: "a", direita: 2 } },
+    js: '"a"-2',
+  }),
+  ...teste({
+    entrada: '"a" + x',
+    valor: { operação: { operador: "+", esquerda: "a", direita: { identificador: "x" } } },
+    js: '"a"+x',
+  }),
+  ...teste({ entrada: '(x => x + 1 + 3) "a"', valor: "a13", js: '"a13"' }),
+  ...teste({ entrada: 'x => x + 1 + 3', js: "(x)=>x+1+3" }),
+  ...teste({ entrada: '!""', valor: 1 }),
+  ...teste({ entrada: '!"a"', valor: 0 }),
+  ...teste({ entrada: '"" && (1 0)', valor: "" }),
+  ...teste({ entrada: '"a" || (1 0)', valor: "a" }),
   ...teste({
     entrada: '{} `ok`',
     símbolos: [

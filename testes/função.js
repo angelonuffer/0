@@ -256,14 +256,18 @@ export default [
         corpo: {
           operação: {
             operador: "+",
-            esquerda: { identificador: "x" },
-            direita: 4,
+            esquerda: { operação: {
+              operador: "+",
+              esquerda: { identificador: "x" },
+              direita: 1,
+            } },
+            direita: 3,
           },
         },
         ambiente: {},
       },
     },
-    js: "(x)=>x+4",
+    js: "(x)=>x+1+3",
   }),
   ...teste({
     entrada: bloco(`
