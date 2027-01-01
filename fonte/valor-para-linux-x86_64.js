@@ -83,7 +83,13 @@ export class MemóriaNativa {
 }
 
 const elf = (código, dados = Buffer.alloc(0)) => {
+  if (!Buffer.isBuffer(código) || !Buffer.isBuffer(dados)) {
+    throw new TypeError("Código e dados do ELF devem ser buffers")
+  }
   const tamanho = INÍCIO_CÓDIGO + código.length + dados.length
+  if (tamanho > LIMITES_VALOR_NATIVO.EXECUTÁVEL) {
+    throw new RangeError("Binário excede o limite do executável")
+  }
   const cabeçalho = Buffer.alloc(INÍCIO_CÓDIGO)
   cabeçalho.set([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1])
   cabeçalho.writeUInt16LE(2, 16)
@@ -111,8 +117,14 @@ const encerrar = código => Buffer.from([
   0x0f, 0x05,
 ])
 
-const escrever = (texto, memória_nativa = Buffer.alloc(0)) => {
+const escrever = (texto, memória_nativa = Buffer.alloc(0), descritor = 1, código_de_saída = 0) => {
   const dados = Buffer.from(texto, "utf8")
+  if (!Number.isInteger(descritor) || (descritor !== 1 && descritor !== 2)) {
+    throw new RangeError("Descritor de escrita nativa inválido")
+  }
+  if (!Number.isInteger(código_de_saída) || código_de_saída < 0 || código_de_saída > 255) {
+    throw new RangeError("Código de encerramento nativo inválido")
+  }
   if (dados.length > LIMITES_VALOR_NATIVO.EXECUTÁVEL
     || memória_nativa.length > LIMITES_VALOR_NATIVO.EXECUTÁVEL - dados.length) {
     throw new RangeError("Texto excede o limite do executável")
@@ -130,11 +142,12 @@ const escrever = (texto, memória_nativa = Buffer.alloc(0)) => {
     0x48, 0x01, 0xc6,
     0x48, 0x29, 0xc2,
     0x75, 0xe1,
-    ...encerrar(0),
+    ...encerrar(código_de_saída),
     ...encerrar(1),
   ])
   código.writeInt32LE(código.length - 7, 3)
   código.writeUInt32LE(dados.length, 8)
+  código.writeUInt8(descritor, 18)
   return elf(código, Buffer.concat([dados, memória_nativa]))
 }
 
@@ -232,15 +245,18 @@ export const representar_valor_nativo = (valor, limite = LIMITES_VALOR_NATIVO.ME
     try {
       if (é_função(item)) {
         const constante = código_de_saída_constante(item)
+        const escrita = escrita_constante(item)
+        const representável = constante !== undefined || escrita !== undefined
         const referência = memória.alocar(8)
         const dados = Buffer.alloc(8)
-        dados.writeUInt32LE(constante === undefined ? 0xffffffff : constante, 0)
-        dados.writeUInt32LE(constante === undefined ? 0 : 1, 4)
+        dados.writeUInt32LE(constante ?? (escrita === undefined ? 0xffffffff : escrita.descritor), 0)
+        dados.writeUInt32LE(representável ? 1 : 0, 4)
         memória.escrever(referência, dados)
         return {
           tipo: TIPOS_VALOR_NATIVOS.FUNÇÃO,
-          representável: constante !== undefined,
+          representável,
           código_de_saída: constante,
+          escrita,
           referência,
         }
       }
@@ -319,6 +335,17 @@ const código_de_saída_constante = valor => {
   return corpo[2]
 }
 
+const escrita_constante = valor => {
+  const { parâmetro, corpo } = valor.função
+  if (typeof parâmetro !== "string" || !Array.isArray(corpo) || corpo.length !== 4) return
+  const estado = corpo[0]?.aplicação
+  if (estado?.função?.identificador !== parâmetro || estado.argumento !== 0) return
+  if (corpo[1] !== 1) return
+  if (corpo[2] !== 1 && corpo[2] !== 2) return
+  if (typeof corpo[3] !== "string") return
+  return { texto: corpo[3], descritor: corpo[2] }
+}
+
 const texto_do_número = número => {
   if (Object.is(número, -0)) return "-0"
   return String(número)
@@ -353,10 +380,34 @@ export const valor_para_representação_nativa = valor =>
 export const representar_valor_linux_x86_64 = valor =>
   representar_valor_nativo(valor)
 
+export const obter_valor_nativo = (valor, chave) => {
+  if (typeof valor === "string") {
+    if (Number.isInteger(chave) && chave >= 0 && chave < valor.length) return valor[chave]
+    return undefined
+  }
+  if (Array.isArray(valor)) {
+    if (Number.isInteger(chave) && chave >= 0 && chave < valor.length) return valor[chave]
+    return undefined
+  }
+  const objeto = objeto_nativo(valor)
+  if (objeto !== undefined) {
+    if (typeof chave !== "string") return undefined
+    return Object.hasOwn(objeto, chave) ? objeto[chave] : undefined
+  }
+  return undefined
+}
+
+export const aplicar_valor_nativo = (valor, argumento) =>
+  obter_valor_nativo(valor, argumento)
+
 export const valor_para_linux_x86_64 = valor => {
   if (é_função(valor)) {
     const código = código_de_saída_constante(valor)
     if (código !== undefined) return elf(encerrar(código))
+    const escrita = escrita_constante(valor)
+    if (escrita !== undefined) {
+      return escrever(escrita.texto, Buffer.alloc(0), escrita.descritor)
+    }
     throw new Error("Função não suportada pelo gerador Linux x86_64")
   }
   if (!é_valor_nativo(valor)) {

@@ -11,9 +11,10 @@ import {
   TIPOS_VALOR_NATIVOS,
   representar_valor_nativo,
   valor_para_linux_x86_64,
+  obter_valor_nativo,
 } from "../fonte/valor-para-linux-x86_64.js"
 
-const verificar = ({ fonte, stdout, status }) => {
+const verificar = ({ fonte, stdout, stderr = "", status }) => {
   const binário = valor_para_linux_x86_64(avaliar(fonte))
   assert.equal(binário.subarray(0, 4).toString("hex"), "7f454c46")
   assert.equal(binário[4], 2)
@@ -32,7 +33,7 @@ const verificar = ({ fonte, stdout, status }) => {
     if (resultado.error) throw resultado.error
     assert.equal(resultado.signal, null)
     assert.equal(resultado.stdout, stdout)
-    assert.equal(resultado.stderr, "")
+    assert.equal(resultado.stderr, stderr)
     assert.equal(resultado.status, status)
     return true
   } finally {
@@ -69,19 +70,27 @@ export default [
     { fonte: '{ "a": 1 }', stdout: '{"a":1}\n', status: 0 },
     { fonte: "mensagem => [mensagem 0 ; 60 ; 7]", stdout: "", status: 7 },
     { fonte: "mensagem => [mensagem 0 ; 60 ; 0]", stdout: "", status: 0 },
+    { fonte: 'mensagem => [mensagem 0 ; 1 ; 1 ; "olá"]', stdout: "olá", status: 0 },
+    { fonte: 'mensagem => [mensagem 0 ; 1 ; 2 ; "erro"]', stdout: "", stderr: "erro", status: 0 },
   ].map(argumento => ({ função: verificar, argumento, retorno_esperado: true })),
   { função: verificar_erro_de_escrita, retorno_esperado: true },
   {
     função: () => {
-      assert.throws(() => valor_para_linux_x86_64(avaliar('mensagem => [mensagem 0 ; 1 ; 1 ; "olá"]')), /não suportada/)
       assert.throws(() => valor_para_linux_x86_64(() => { throw new Error("não executar") }), /não suportado/)
       assert.equal(TIPOS_VALOR_NATIVOS.AUSENTE, 0)
       assert.equal(TIPOS_VALOR_NATIVOS.NÚMERO, 3)
       assert.equal(representar_valor_nativo(undefined).tipo, TIPOS_VALOR_NATIVOS.AUSENTE)
       assert.equal(representar_valor_nativo(null).tipo, TIPOS_VALOR_NATIVOS.NULO)
+      assert.equal(representar_valor_nativo(true).tipo, TIPOS_VALOR_NATIVOS.BOOLEANO)
+      assert.equal(representar_valor_nativo(false).tipo, TIPOS_VALOR_NATIVOS.BOOLEANO)
       assert.ok(Number.isNaN(representar_valor_nativo(NaN).valor))
       assert.equal(representar_valor_nativo({ a: 1 }).tipo, TIPOS_VALOR_NATIVOS.OBJETO)
       assert.equal(representar_valor_nativo([1, "x"]).tipo, TIPOS_VALOR_NATIVOS.LISTA)
+      assert.equal(obter_valor_nativo([1, "x"], 1), "x")
+      assert.equal(obter_valor_nativo([1, "x"], 2), undefined)
+      assert.equal(obter_valor_nativo({ a: 1 }, "a"), 1)
+      assert.equal(obter_valor_nativo({ a: 1 }, "b"), undefined)
+      assert.equal(obter_valor_nativo("Olá", 1), "l")
       assert.throws(() => representar_valor_nativo({ a: { b: 1 } }, 8), ErroDeAlocaçãoNativa)
       const memória = new MemóriaNativa(16)
       assert.equal(memória.alocar(8), 0)
