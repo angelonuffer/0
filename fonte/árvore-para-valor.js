@@ -22,6 +22,15 @@ const é_simbólico = valor => valor !== null
   && valor.objeto === undefined
   && valor.função === undefined
 
+const contém_valor_simbólico = valor => {
+  if (é_simbólico(valor)) return true
+  if (Array.isArray(valor)) return valor.some(contém_valor_simbólico)
+  if (valor?.objeto !== undefined) {
+    return valor.membros !== undefined || Object.values(valor.objeto).some(contém_valor_simbólico)
+  }
+  return false
+}
+
 const descrever_valor = valor => {
   const tipo = valor === undefined ? "ausente"
     : valor === null ? "nulo"
@@ -216,7 +225,10 @@ const transformar = (árvore, ambiente = new Map(), permitir_chave_ausente = fal
     for (const membro of membros) {
       if (membro.remoção !== undefined) {
         for (let índice = entradas.length - 1; índice >= 0; índice--) {
-          if (entradas[índice][0] === membro.remoção) entradas.splice(índice, 1)
+          if (entradas[índice][0] === membro.remoção) {
+            if (contém_valor_simbólico(entradas[índice][1])) diferido = true
+            entradas.splice(índice, 1)
+          }
         }
         continue
       }

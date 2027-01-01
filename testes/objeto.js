@@ -76,6 +76,46 @@ export default [
     argumento: undefined,
     retorno_esperado: true,
   },
+  {
+    função: () => {
+      const função = avaliar('f => { a: f 1 ; -"a" ; b: f 2 }')
+      const chamadas = []
+      const executável = Function(`return (${valor_para_js(função)})`)()
+      assert.deepStrictEqual(executável(valor => {
+        chamadas.push(valor)
+        return valor
+      }), { b: 2 })
+      assert.deepStrictEqual(chamadas, [1, 2])
+      return true
+    },
+    argumento: undefined,
+    retorno_esperado: true,
+  },
+  {
+    função: () => {
+      for (const código of [
+        'f => { a: f 1 ; -"a" }',
+        'f => { a: [ f 1 ] ; -"a" }',
+      ]) {
+        assert.throws(() => aplicar_função(avaliar(código), 7), /Aplicação de valor não aplicável/)
+      }
+      return true
+    },
+    argumento: undefined,
+    retorno_esperado: true,
+  },
+  {
+    função: () => {
+      const função = avaliar('o => { ...o ; -"\\n" }')
+      const entrada = { "\\n": 1, n: 2 }
+      const resultado = Function(`return (${valor_para_js(função)})`)()(entrada)
+      assert.deepStrictEqual(resultado, { n: 2 })
+      assert.deepStrictEqual(entrada, { "\\n": 1, n: 2 })
+      return true
+    },
+    argumento: undefined,
+    retorno_esperado: true,
+  },
   ...teste({
     entrada: '{ nome: 1 } "idade"',
     erro_execução: 'Chave inexistente em objeto: texto ("idade"). AST: {"aplicação":{"função":{"objeto":{"nome":{"número":"1"}}},"argumento":{"texto":"\\"idade\\""}}}',
