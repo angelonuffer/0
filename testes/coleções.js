@@ -9,8 +9,8 @@ export default [
     entrada: bloco(`
       $ original = { a: 1 ; b: 2 }
       $ atualizado = { ...original ; a: 3 }
-      $ removido = @- "b" atualizado
-      [ original ; atualizado ; removido ; @- "ausente" original ]
+      $ removido = { ...atualizado ; -"b" }
+      [ original ; atualizado ; removido ; { ...original ; -"ausente" } ]
     `),
     valor: [
       { objeto: { a: 1, b: 2 } },
@@ -50,7 +50,13 @@ export default [
   }),
   ...teste({
     entrada: '@- 1 {}',
-    erro_execução: "Operação @- espera chave textual: número (1)",
+    erro: bloco(`
+      testar.js
+      1: @- 1 {}
+          ^ 2
+      Erro de sintaxe. Esperava:
+        "%"
+    `),
   }),
   ...teste({
     entrada: '@% 1 [2]',
@@ -59,7 +65,7 @@ export default [
   {
     função: () => {
       const casos = [
-        ['o => @- "x" o', { objeto: { x: 1, y: 2 } }, { x: 1, y: 2 }, { y: 2 }],
+        ['o => { ...o ; -"x" }', { objeto: { x: 1, y: 2 } }, { x: 1, y: 2 }, { y: 2 }],
         ['o => { ...o ; x: 3 }', { objeto: { x: 1 } }, { x: 1 }, { x: 3 }],
         ['xs => @% (x => x * 2) [ ...xs ; 3 ]', [1, 2], [1, 2], [2, 4, 6]],
         ['$ somar = x => y => x + y\nxs => @% (somar 2) xs', [3, 4], [3, 4], [5, 6]],

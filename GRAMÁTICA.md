@@ -177,16 +177,8 @@ ordem: uma propriedade ou propagação posterior pode adicionar a chave novament
 
 ### 4.6 Operações de coleções
 
-`@-` cria um novo objeto sem a propriedade indicada, sem alterar o objeto
-original:
-
-```0
-@- chave objeto
-```
-
-As chaves devem ser textos. Uma chave ausente em `@-` não causa erro. Para
-adicionar ou substituir uma propriedade, use a propagação em um literal de
-objeto:
+Para adicionar ou substituir uma propriedade, use a propagação em um literal
+de objeto:
 
 ```0
 { ...objeto ; prop: valor }
