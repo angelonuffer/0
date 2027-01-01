@@ -1,7 +1,7 @@
-export const item = ({ entrada, posição }) => {
-  if (posição >= entrada.length) return { erro: "item", posição }
-  return { valor: entrada[posição], posição: posição + 1 }
-}
+export const item = ({ entrada, posição }) => ({
+  valor: entrada[posição],
+  posição: posição + 1,
+})
 
 export const observar = deslocamento => ({ entrada, posição }) => {
   return {
@@ -151,7 +151,7 @@ export const validar_com_posição = (analisador, validação, erro = "validaç�
 export const exigir_fim_da_entrada = analisador => então(
   analisador,
   valor => prever(
-    mapear(observar(0), token => token === undefined),
+    mapear(observar(0), token => token?.tipo === "fim"),
     sucesso(valor),
     falha("fim da entrada"),
   ),
@@ -162,6 +162,7 @@ export const mapear_posição_para_código = analisador => estado => {
   const posição_no_código = estado.entrada[resultado.posição]?.início
     ?? estado.entrada.fim_da_entrada
     ?? estado.entrada.at(-1)?.fim
+    ?? (estado.entrada.at(-1)?.tipo === "fim" ? estado.entrada.at(-2)?.fim : undefined)
     ?? estado.posição
 
   return {

@@ -140,6 +140,7 @@ export const código_para_símbolos = entrada => {
     posição = fim;
   }
 
+  tokens.push({ tipo: "fim" });
   Object.defineProperty(tokens, "fim_da_entrada", {
     value: entrada.length,
   });

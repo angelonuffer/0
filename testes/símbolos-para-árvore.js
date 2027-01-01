@@ -8,6 +8,7 @@ const entrada = Object.freeze([
     início: 0,
     fim: 1,
   }),
+  Object.freeze({ tipo: "fim" }),
 ])
 
 export default [{
