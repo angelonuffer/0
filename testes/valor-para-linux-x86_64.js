@@ -5,10 +5,13 @@ import { join } from "node:path"
 import { spawnSync } from "node:child_process"
 import { avaliar } from "../fonte/módulo.js"
 import {
+  ABI_VALOR_NATIVO,
   ErroDeAlocaçãoNativa,
   LIMITES_VALOR_NATIVO,
   MemóriaNativa,
   TIPOS_VALOR_NATIVOS,
+  é_valor_nativo,
+  ler_valor_nativo,
   representar_valor_nativo,
   valor_para_linux_x86_64,
   obter_valor_nativo,
@@ -74,6 +77,92 @@ export default [
     { fonte: 'mensagem => [mensagem 0 ; 1 ; 2 ; "erro"]', stdout: "", stderr: "erro", status: 0 },
   ].map(argumento => ({ função: verificar, argumento, retorno_esperado: true })),
   { função: verificar_erro_de_escrita, retorno_esperado: true },
+  {
+    função: () => {
+      for (const [valor, tipo] of [
+        [undefined, TIPOS_VALOR_NATIVOS.AUSENTE],
+        [null, TIPOS_VALOR_NATIVOS.NULO],
+        [true, TIPOS_VALOR_NATIVOS.BOOLEANO],
+        [false, TIPOS_VALOR_NATIVOS.BOOLEANO],
+        [NaN, TIPOS_VALOR_NATIVOS.NÚMERO],
+        [Infinity, TIPOS_VALOR_NATIVOS.NÚMERO],
+        [-Infinity, TIPOS_VALOR_NATIVOS.NÚMERO],
+        [-0, TIPOS_VALOR_NATIVOS.NÚMERO],
+      ]) {
+        const representação = representar_valor_nativo(valor)
+        const registro = ler_valor_nativo(representação.memória, representação.referência)
+        assert.equal(registro.tipo, tipo)
+        if (typeof valor === "number" || typeof valor === "boolean") assert.ok(Object.is(registro.valor, valor))
+      }
+
+      const representação = representar_valor_nativo({ objeto: { "á\0": [undefined, null, "olá"] } })
+      const { memória, referência } = representação
+      const objeto = ler_valor_nativo(memória, referência)
+      assert.equal(objeto.tipo, TIPOS_VALOR_NATIVOS.OBJETO)
+      assert.equal(objeto.extra, 1n)
+      const entrada = memória.ler(Number(objeto.dados), 16)
+      const chave = ler_valor_nativo(memória, Number(entrada.readBigUInt64LE(0)))
+      assert.equal(chave.tipo, TIPOS_VALOR_NATIVOS.TEXTO)
+      assert.equal(memória.ler(Number(chave.dados), Number(chave.extra)).toString(), "á\0")
+      const lista = ler_valor_nativo(memória, Number(entrada.readBigUInt64LE(8)))
+      assert.equal(lista.tipo, TIPOS_VALOR_NATIVOS.LISTA)
+      assert.equal(lista.extra, 3n)
+      const elementos = memória.ler(Number(lista.dados), 24)
+      const ler_elemento = índice => ler_valor_nativo(memória, Number(elementos.readBigUInt64LE(índice * 8)))
+      assert.equal(ler_elemento(0).tipo, TIPOS_VALOR_NATIVOS.AUSENTE)
+      assert.equal(ler_elemento(1).tipo, TIPOS_VALOR_NATIVOS.NULO)
+      const texto = ler_elemento(2)
+      assert.equal(texto.tipo, TIPOS_VALOR_NATIVOS.TEXTO)
+      assert.equal(memória.ler(Number(texto.dados), Number(texto.extra)).toString(), "olá")
+      const função = representar_valor_nativo(avaliar("mensagem => [mensagem 0 ; 60 ; 7]"))
+      const registro_função = ler_valor_nativo(função.memória, função.referência)
+      assert.equal(registro_função.tipo, TIPOS_VALOR_NATIVOS.FUNÇÃO)
+      assert.equal(registro_função.extra, ABI_VALOR_NATIVO.SEM_AMBIENTE)
+      assert.equal(função.memória.ler(Number(registro_função.dados), 1)[0], 0xb8)
+      assert.throws(() => ler_valor_nativo(memória, memória.posição), ErroDeAlocaçãoNativa)
+      for (const valor of [Symbol(), 1n, new Date(), "\ud800", { identificador: "x" }, avaliar("x => x"), { [Symbol()]: 1 }]) {
+        assert.equal(é_valor_nativo(valor), false)
+        assert.throws(() => representar_valor_nativo(valor), /não suportad/)
+        assert.throws(() => valor_para_linux_x86_64(valor), /não suportad/)
+      }
+      return true
+    },
+    retorno_esperado: true,
+  },
+  {
+    função: () => {
+      if (process.platform !== "linux" || process.arch !== "x64") return true
+      const executar = binário => {
+        const diretório = mkdtempSync(join(tmpdir(), "0-abi-"))
+        try {
+          const caminho = join(diretório, "programa")
+          writeFileSync(caminho, binário, { mode: 0o755 })
+          const resultado = spawnSync(caminho, [], { encoding: "utf8", timeout: 5000 })
+          if (resultado.error) throw resultado.error
+          return resultado
+        } finally {
+          rmSync(diretório, { recursive: true, force: true })
+        }
+      }
+      const binário = valor_para_linux_x86_64("original")
+      const código = 120
+      const arena = código + 7 + binário.readInt32LE(código + 3)
+      assert.equal(arena % 8, 0)
+      const saída = arena + binário.readInt32LE(código + 23)
+      const dados = arena + Number(binário.readBigUInt64LE(saída + ABI_VALOR_NATIVO.DADOS))
+      binário.write("alterado\n", dados)
+      binário.writeBigUInt64LE(9n, saída + ABI_VALOR_NATIVO.EXTRA)
+      assert.equal(executar(binário).stdout, "alterado\n")
+
+      const binário_função = valor_para_linux_x86_64(avaliar("mensagem => [mensagem 0 ; 60 ; 7]"))
+      const arena_função = código + 7 + binário_função.readInt32LE(código + 3)
+      const entrada = arena_função + Number(binário_função.readBigUInt64LE(arena_função + ABI_VALOR_NATIVO.DADOS))
+      binário_função[entrada + 6] = 12
+      assert.equal(executar(binário_função).status, 12)
+      return true
+    },
+    retorno_esperado: true,
+  },
   {
     função: () => {
       assert.throws(() => valor_para_linux_x86_64(() => { throw new Error("não executar") }), /não suportado/)
