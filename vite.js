@@ -54,10 +54,11 @@ export default function vitePlugin0() {
       const arquivo = id.split("?")[0]
       if (extname(arquivo) !== ".0") return null
 
-      const tokens = código_para_símbolos(código)
-      if (tokens.erro) {
-        throw new Error(tokens.erro)
+      const resultado = código_para_símbolos({ entrada: código, posição: 0 })
+      if (resultado.erro) {
+        throw new Error(resultado.erro)
       }
+      const tokens = resultado.valor
       const sintaxe = símbolos_para_árvore({ entrada: tokens, posição: 0 })
       if (sintaxe.erro) {
         throw new Error(formatar_erro({

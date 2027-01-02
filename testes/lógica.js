@@ -55,7 +55,7 @@ export default [
   ...[null, undefined, false, 0, "", 7, "ok", []].map(valor => ({
     função: valor => {
       const entrada = "x ?? 4"
-      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos(entrada), posição: 0 }).valor
+      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos({ entrada, posição: 0 }).valor, posição: 0 }).valor
       return árvore_para_valor(árvore, new Map([["x", { avaliada: true, valor }]]))
     },
     argumento: valor,
@@ -64,7 +64,7 @@ export default [
   ...[0, 3].map(x => ({
     função: x => {
       const entrada = "x ?? 2 + 3"
-      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos(entrada), posição: 0 }).valor
+      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos({ entrada, posição: 0 }).valor, posição: 0 }).valor
       return Function("x", `return ${valor_para_js(árvore_para_valor(árvore))}`)(x)
     },
     argumento: x,
@@ -73,7 +73,7 @@ export default [
   ...[{}, { minimo: 0 }, { minimo: 4 }].map(objeto => ({
     função: objeto => {
       const entrada = 'x => x "minimo" ?? 1'
-      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos(entrada), posição: 0 }).valor
+      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos({ entrada, posição: 0 }).valor, posição: 0 }).valor
       return Function(`return ${valor_para_js(árvore_para_valor(árvore))}`)()(objeto)
     },
     argumento: objeto,
@@ -82,7 +82,7 @@ export default [
   {
     função: () => {
       const entrada = "x => x ?? [1; ...[2]]"
-      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos(entrada), posição: 0 }).valor
+      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos({ entrada, posição: 0 }).valor, posição: 0 }).valor
       return Function(`return ${valor_para_js(árvore_para_valor(árvore))}`)()(0)
     },
     argumento: 0,
@@ -91,7 +91,7 @@ export default [
   {
     função: () => {
       const entrada = "x => x ?? (1 2)"
-      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos(entrada), posição: 0 }).valor
+      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos({ entrada, posição: 0 }).valor, posição: 0 }).valor
       const função = Function(`return ${valor_para_js(árvore_para_valor(árvore))}`)()
       try {
         função(0)
@@ -106,7 +106,7 @@ export default [
   {
     função: () => {
       const entrada = "f 0 ?? 4"
-      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos(entrada), posição: 0 }).valor
+      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos({ entrada, posição: 0 }).valor, posição: 0 }).valor
       let chamadas = 0
       const resultado = Function("f", `return ${valor_para_js(árvore_para_valor(árvore))}`)(() => {
         chamadas++

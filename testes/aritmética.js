@@ -112,7 +112,7 @@ export default [
   ...teste({ entrada: "(0 - 2) ** x", js: "(-2)**x" }),
   {
     função: entrada => {
-      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos(entrada), posição: 0 }).valor
+      const árvore = símbolos_para_árvore({ entrada: código_para_símbolos({ entrada, posição: 0 }).valor, posição: 0 }).valor
       return Function("x", `return ${valor_para_js(árvore_para_valor(árvore))}`)(2)
     },
     argumento: "x ** 2 ** 3",

@@ -46,6 +46,14 @@ export default [
     retorno_esperado: { valor: ["erro", 1], posição: 1 },
   },
   {
+    função: senão(
+      então(item, () => falha("erro")),
+      () => item,
+    ),
+    argumento: { entrada: ["a", "b"], posição: 0 },
+    retorno_esperado: { valor: "b", posição: 2 },
+  },
+  {
     função: prever(
       mapear(observar(0), () => true),
       item,
@@ -216,6 +224,17 @@ export default [
     função: lista(prever(mapear(observar(0), valor => valor !== undefined), item, falha("fim"))),
     argumento: { entrada: [], posição: 0 },
     retorno_esperado: { valor: [], posição: 0 },
+  },
+  {
+    função: () => {
+      const resultado = lista(prever(
+        mapear(observar(0), valor => valor !== undefined),
+        item,
+        falha("fim"),
+      ))({ entrada: "a".repeat(10000), posição: 0 })
+      return { quantidade: resultado.valor.length, posição: resultado.posição }
+    },
+    retorno_esperado: { quantidade: 10000, posição: 10000 },
   },
   {
     função: lista(

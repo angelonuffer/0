@@ -25,17 +25,46 @@ export const falha = erro => ({ posição }) => ({
   posição,
 })
 
-export const então = (analisador, continuação) => ({ entrada, posição }) => {
-  const resultado_1 = analisador({ entrada, posição })
-  if (resultado_1.erro) return resultado_1
-  return continuação(resultado_1.valor)({ entrada, posição: resultado_1.posição })
+const composição = Symbol("composição")
+
+// Evita esgotar a pilha e não restaura posições: cada continuação recebe
+// a posição retornada pelo analisador anterior.
+const compor = (analisador, continuação, em_falha) => {
+  const composto = estado_inicial => {
+    let estado = { entrada: estado_inicial.entrada, posição: estado_inicial.posição }
+    let atual = composto
+    const continuações = []
+    let resultado
+
+    while (true) {
+      if (atual?.[composição]) {
+        const passo = atual[composição]
+        continuações.push(passo)
+        atual = passo.analisador
+        continue
+      }
+
+      resultado = atual({ entrada: estado.entrada, posição: estado.posição })
+      let continuar = false
+      while (continuações.length > 0) {
+        const passo = continuações.pop()
+        if (Boolean(resultado.erro) === passo.em_falha) {
+          estado = { entrada: estado.entrada, posição: resultado.posição }
+          atual = passo.continuação(passo.em_falha ? resultado.erro : resultado.valor)
+          continuar = true
+          break
+        }
+      }
+      if (!continuar) return resultado
+    }
+  }
+  composto[composição] = { analisador, continuação, em_falha }
+  return composto
 }
 
-export const senão = (analisador, continuação) => ({ entrada, posição }) => {
-  const resultado_1 = analisador({ entrada, posição })
-  if (! resultado_1.erro) return resultado_1
-  return continuação(resultado_1.erro)({ entrada, posição: resultado_1.posição })
-}
+export const então = (analisador, continuação) => compor(analisador, continuação, false)
+
+export const senão = (analisador, continuação) => compor(analisador, continuação, true)
 
 export const alternativa = (...analisadores) => {
   if (analisadores.length === 0) return falha("alternativa")
