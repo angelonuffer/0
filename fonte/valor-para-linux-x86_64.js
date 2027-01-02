@@ -55,7 +55,7 @@ export class MemóriaNativa {
       throw new ErroDeAlocaçãoNativa("Tamanho de alocação inválido")
     }
     if (!Number.isSafeInteger(alinhamento) || alinhamento < 1
-      || (alinhamento & (alinhamento - 1)) !== 0) {
+      || (BigInt(alinhamento) & (BigInt(alinhamento) - 1n)) !== 0n) {
       throw new ErroDeAlocaçãoNativa("Alinhamento de alocação inválido")
     }
     const posição = this.posição + ((-this.posição) % alinhamento + alinhamento) % alinhamento
@@ -70,7 +70,7 @@ export class MemóriaNativa {
   escrever(referência, dados) {
     if (!Number.isSafeInteger(referência) || referência < 0
       || !Buffer.isBuffer(dados)
-      || dados.length > this.limite - referência) {
+      || dados.length > this.posição - referência) {
       throw new ErroDeAlocaçãoNativa("Falha ao escrever na memória nativa")
     }
     dados.copy(this.dados, referência)
@@ -79,7 +79,7 @@ export class MemóriaNativa {
   ler(referência, tamanho) {
     if (!Number.isSafeInteger(referência) || referência < 0
       || !Number.isSafeInteger(tamanho) || tamanho < 0
-      || tamanho > this.limite - referência) {
+      || tamanho > this.posição - referência) {
       throw new ErroDeAlocaçãoNativa("Referência de memória nativa inválida")
     }
     return this.dados.subarray(referência, referência + tamanho)
@@ -207,19 +207,39 @@ export const é_valor_nativo = (valor, visitados = new Set(), profundidade = 0) 
   return válido
 }
 
-const representar_em_memória = (valor, memória) => {
+const representar_em_memória = (valor, memória, compartilhados = new WeakMap()) => {
   const visitados = new WeakSet()
+  const alturas = new WeakMap()
 
   const representar = (item, profundidade = 0) => {
     if (profundidade > LIMITES_VALOR_NATIVO.PROFUNDIDADE) {
       throw new RangeError("Profundidade de valor excede o limite nativo")
+    }
+    if (item !== null && typeof item === "object") {
+      if (visitados.has(item)) {
+        throw new TypeError("Referência circular não suportada pela representação nativa")
+      }
+      const compartilhado = compartilhados.get(item)
+      if (compartilhado !== undefined) {
+        if (profundidade + compartilhado.altura > LIMITES_VALOR_NATIVO.PROFUNDIDADE) {
+          throw new RangeError("Profundidade de valor excede o limite nativo")
+        }
+        alturas.set(compartilhado.representação, compartilhado.altura)
+        return compartilhado.representação
+      }
     }
     const referência = memória.alocar(ABI_VALOR_NATIVO.TAMANHO)
     const registro = Buffer.alloc(ABI_VALOR_NATIVO.TAMANHO)
     const concluir = resultado => {
       registro.writeBigUInt64LE(BigInt(resultado.tipo), ABI_VALOR_NATIVO.TIPO)
       memória.escrever(referência, registro)
-      return { ...resultado, referência }
+      const representação = { ...resultado, referência }
+      let altura = 0
+      for (const elemento of resultado.elementos ?? []) altura = Math.max(altura, 1 + alturas.get(elemento))
+      for (const propriedade of resultado.propriedades ?? []) altura = Math.max(altura, 1 + alturas.get(propriedade.valor))
+      alturas.set(representação, altura)
+      if (item !== null && typeof item === "object") compartilhados.set(item, { representação, altura })
+      return representação
     }
     if (item === undefined) return concluir({ tipo: TIPOS_VALOR_NATIVOS.AUSENTE })
     if (item === null) return concluir({ tipo: TIPOS_VALOR_NATIVOS.NULO })
@@ -251,9 +271,6 @@ const representar_em_memória = (valor, memória) => {
     }
     if (Object.getOwnPropertySymbols(item).length > 0) {
       throw new TypeError("Propriedade simbólica não suportada pela representação nativa")
-    }
-    if (visitados.has(item)) {
-      throw new TypeError("Referência circular não suportada pela representação nativa")
     }
     visitados.add(item)
     try {
@@ -460,10 +477,10 @@ export const operação_para_linux_x86_64 = (operador, esquerda, direita) => {
     throw new TypeError(`Operação nativa não suportada: ${operador}`)
   }
   const memória = new MemóriaNativa()
-  const a = representar_em_memória(esquerda, memória)
+  const compartilhados = new WeakMap()
+  const a = representar_em_memória(esquerda, memória, compartilhados)
   const b = unária ? undefined
-    : esquerda !== null && typeof esquerda === "object" && esquerda === direita
-      ? a : representar_em_memória(direita, memória)
+    : representar_em_memória(direita, memória, compartilhados)
   const mensagem = Buffer.from("Tipos inválidos ou não suportados para operação nativa\n")
   const erro_referência = memória.alocar(mensagem.length, 1)
   memória.escrever(erro_referência, mensagem)

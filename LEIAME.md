@@ -126,13 +126,17 @@ o deslocamento zero é válido. As tags são exportadas em `TIPOS_VALOR_NATIVOS`
 
 Cada entrada de lista é uma referência de 64 bits a um registro; cada entrada
 de objeto é um par de referências a registros de texto (chave) e valor. Textos
-não possuem terminador. Referências e tabelas permanecem válidas enquanto a
-arena existir. `representar_valor_nativo` constrói a arena e
+não possuem terminador. Objetos, listas e funções compartilhados mantêm a mesma
+referência, inclusive entre operandos de uma operação. Referências e tabelas
+permanecem válidas enquanto a arena existir. `representar_valor_nativo` constrói a arena e
 `ler_valor_nativo` lê um registro sem converter os tipos; `MemóriaNativa.ler`
-acessa os dados e tabelas. Valores cíclicos, simbólicos, tipos JavaScript não
+acessa apenas a região já alocada, assim como `MemóriaNativa.escrever`. Valores
+cíclicos, simbólicos, tipos JavaScript não
 suportados e textos com substitutos UTF-16 isolados são rejeitados.
 
-No executável, `rbx` aponta para a arena e a entrada consulta o registro raiz.
+No executável, a arena é estática e somente leitura, `rbx` aponta para ela e a
+entrada consulta o registro raiz. Resultados temporários das operações ocupam
+a pilha; não há alocador dinâmico no executável.
 Para funções, salta para o código indicado com o campo de ambiente em `rdx`.
 Só são geradas funções de saída ou escrita constantes, sem ambiente; outras
 funções falham explicitamente. Para outros valores, a formatação ainda é feita

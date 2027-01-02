@@ -43,7 +43,7 @@ const executar_operação = (operador, esquerda, direita, alterar) => {
     if (registro.tipo === TIPOS_VALOR_NATIVOS.TEXTO) {
       return { valor: memória.ler(Number(registro.dados), Number(registro.extra)).toString(), registro }
     }
-    return { valor: registro.valor, registro }
+    return { valor: registro.valor, registro, memória }
   } finally {
     rmSync(diretório, { recursive: true, force: true })
   }
@@ -303,6 +303,9 @@ export default [
       alinhada.escrever(8, Buffer.from([42]))
       assert.equal(alinhada.ler(8, 1)[0], 42)
       assert.throws(() => alinhada.ler(31, 2), ErroDeAlocaçãoNativa)
+      assert.throws(() => alinhada.ler(9, 1), ErroDeAlocaçãoNativa)
+      assert.throws(() => alinhada.escrever(9, Buffer.from([1])), ErroDeAlocaçãoNativa)
+      assert.throws(() => alinhada.alocar(1, 2 ** 32 + 1), ErroDeAlocaçãoNativa)
       const aninhado = representar_valor_nativo({
         lista: [1, "x", { ativo: true, vazio: null }],
       })
@@ -318,7 +321,34 @@ export default [
       const circular = []
       circular.push(circular)
       assert.throws(() => representar_valor_nativo(circular), TypeError)
+      const folha = [1]
+      let profundo = folha
+      for (let índice = 0; índice < LIMITES_VALOR_NATIVO.PROFUNDIDADE - 1; índice++) profundo = [profundo]
+      assert.throws(() => representar_valor_nativo([folha, profundo]), RangeError)
       assert.equal(LIMITES_VALOR_NATIVO.PROFUNDIDADE, 256)
+      return true
+    },
+    retorno_esperado: true,
+  },
+  {
+    função: () => {
+      const compartilhado = { objeto: { valor: 1 } }
+      const representação = representar_valor_nativo([compartilhado, compartilhado, { objeto: { valor: 1 } }])
+      const lista = ler_valor_nativo(representação.memória, representação.referência)
+      const referências = representação.memória.ler(Number(lista.dados), 24)
+      assert.equal(referências.readBigUInt64LE(0), referências.readBigUInt64LE(8))
+      assert.notEqual(referências.readBigUInt64LE(0), referências.readBigUInt64LE(16))
+      if (process.platform === "linux" && process.arch === "x64") {
+        const resultado = executar_operação("||", [compartilhado, compartilhado], 0)
+        const tabela = resultado.memória.ler(Number(resultado.registro.dados), 16)
+        assert.equal(tabela.readBigUInt64LE(0), tabela.readBigUInt64LE(8))
+        const binário = operação_para_linux_x86_64("||", [compartilhado], compartilhado)
+        const arena = 127 + binário.readInt32LE(123)
+        const esquerda = arena + binário.readInt32LE(130)
+        const direita = binário.readInt32LE(137)
+        const tabela_esquerda = arena + Number(binário.readBigUInt64LE(esquerda + ABI_VALOR_NATIVO.DADOS))
+        assert.equal(binário.readBigUInt64LE(tabela_esquerda), BigInt(direita))
+      }
       return true
     },
     retorno_esperado: true,
