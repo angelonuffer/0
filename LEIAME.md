@@ -106,6 +106,39 @@ npm ci
 node testar.js
 ```
 
+## ABI de valores nativos Linux x86-64
+
+Cada valor ocupa um registro de 24 bytes, alinhado a 8 bytes, com três
+palavras de 64 bits little-endian: tag, dados e extra. Referências são
+deslocamentos em bytes a partir do início da arena, não ponteiros absolutos;
+o deslocamento zero é válido. As tags são exportadas em `TIPOS_VALOR_NATIVOS`:
+
+| Tag | Valor | Dados | Extra |
+| --- | --- | --- | --- |
+| 0 | ausente | zero | zero |
+| 1 | null | zero | zero |
+| 2 | booleano | 0 ou 1 | zero |
+| 3 | número | bits IEEE-754 binary64 | zero |
+| 4 | texto | referência aos bytes UTF-8 | quantidade de bytes |
+| 5 | lista | referência à tabela | quantidade de elementos |
+| 6 | objeto | referência à tabela | quantidade de propriedades |
+| 7 | função | referência ao código executável | referência ao ambiente ou `0xffffffffffffffff` se ausente |
+
+Cada entrada de lista é uma referência de 64 bits a um registro; cada entrada
+de objeto é um par de referências a registros de texto (chave) e valor. Textos
+não possuem terminador. Referências e tabelas permanecem válidas enquanto a
+arena existir. `representar_valor_nativo` constrói a arena e
+`ler_valor_nativo` lê um registro sem converter os tipos; `MemóriaNativa.ler`
+acessa os dados e tabelas. Valores cíclicos, simbólicos, tipos JavaScript não
+suportados e textos com substitutos UTF-16 isolados são rejeitados.
+
+No executável, `rbx` aponta para a arena e a entrada consulta o registro raiz.
+Para funções, salta para o código indicado com o campo de ambiente em `rdx`.
+Só são geradas funções de saída ou escrita constantes, sem ambiente; outras
+funções falham explicitamente. Para outros valores, a formatação ainda é feita
+na geração, e a escrita nativa lê um registro de texto na mesma ABI. Não há
+avaliador ou formatador geral de valores em tempo de execução.
+
 ## Usar como Dev Container Feature
 
 Adicione a feature a `.devcontainer/devcontainer.json`:
