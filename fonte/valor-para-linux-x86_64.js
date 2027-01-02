@@ -372,6 +372,7 @@ export const ler_valor_nativo = (memória, referência) => {
 }
 
 const código_de_saída_constante = valor => {
+  if (valor.função === null || typeof valor.função !== "object") return
   const { parâmetro, corpo } = valor.função
   if (typeof parâmetro !== "string" || !Array.isArray(corpo) || corpo.length < 3) return
   const estado = corpo[0]?.aplicação
@@ -382,6 +383,7 @@ const código_de_saída_constante = valor => {
 }
 
 const escrita_constante = valor => {
+  if (valor.função === null || typeof valor.função !== "object") return
   const { parâmetro, corpo } = valor.função
   if (typeof parâmetro !== "string" || !Array.isArray(corpo) || corpo.length !== 4) return
   const estado = corpo[0]?.aplicação

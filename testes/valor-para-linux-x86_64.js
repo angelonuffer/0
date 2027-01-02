@@ -120,7 +120,7 @@ export default [
       assert.equal(registro_função.extra, ABI_VALOR_NATIVO.SEM_AMBIENTE)
       assert.equal(função.memória.ler(Number(registro_função.dados), 1)[0], 0xb8)
       assert.throws(() => ler_valor_nativo(memória, memória.posição), ErroDeAlocaçãoNativa)
-      for (const valor of [Symbol(), 1n, new Date(), "\ud800", { identificador: "x" }, avaliar("x => x"), { [Symbol()]: 1 }]) {
+      for (const valor of [Symbol(), 1n, new Date(), "\ud800", { identificador: "x" }, { função: null }, avaliar("x => x"), { [Symbol()]: 1 }]) {
         assert.equal(é_valor_nativo(valor), false)
         assert.throws(() => representar_valor_nativo(valor), /não suportad/)
         assert.throws(() => valor_para_linux_x86_64(valor), /não suportad/)
