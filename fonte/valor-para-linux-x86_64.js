@@ -449,6 +449,203 @@ export const obter_valor_nativo = (valor, chave) => {
 export const aplicar_valor_nativo = (valor, argumento) =>
   obter_valor_nativo(valor, argumento)
 
+// O resultado é um registro da ABI escrito em stdout; falhas são escritas em stderr.
+export const operação_para_linux_x86_64 = (operador, esquerda, direita) => {
+  const unária = operador === "!"
+  const aritmética = ["+", "-", "*", "/", "%"].includes(operador)
+  const igualdade = ["==", "!=", "===", "!=="].includes(operador)
+  const ordem = ["<", "<=", ">", ">="].includes(operador)
+  const lógica = ["&&", "||", "??"].includes(operador)
+  if (!unária && !aritmética && !igualdade && !ordem && !lógica) {
+    throw new TypeError(`Operação nativa não suportada: ${operador}`)
+  }
+  const memória = new MemóriaNativa()
+  const a = representar_em_memória(esquerda, memória)
+  const b = unária ? undefined
+    : esquerda !== null && typeof esquerda === "object" && esquerda === direita
+      ? a : representar_em_memória(direita, memória)
+  const mensagem = Buffer.from("Tipos inválidos ou não suportados para operação nativa\n")
+  const erro_referência = memória.alocar(mensagem.length, 1)
+  memória.escrever(erro_referência, mensagem)
+
+  const bytes = []
+  const rótulos = new Map()
+  const referências = []
+  const emitir = (...valores) => bytes.push(...valores)
+  const marcar = nome => rótulos.set(nome, bytes.length)
+  const desvio = (instrução, destino) => {
+    emitir(...instrução)
+    referências.push([bytes.length, destino])
+    emitir(0, 0, 0, 0)
+  }
+  const saltar = destino => desvio([0xe9], destino)
+  const se = (condição, destino) => desvio([0x0f, condição], destino)
+  const tipo = (registro, tag) => emitir(0x49, 0x83, registro, tag)
+  const número = () => {
+    tipo(0x38, TIPOS_VALOR_NATIVOS.NÚMERO) // [r8]
+    se(0x85, "erro")
+    tipo(0x39, TIPOS_VALOR_NATIVOS.NÚMERO) // [r9]
+    se(0x85, "erro")
+    emitir(0xf2, 0x41, 0x0f, 0x10, 0x40, 8) // xmm0 = [r8+8]
+    emitir(0xf2, 0x41, 0x0f, 0x10, 0x49, 8) // xmm1 = [r9+8]
+  }
+
+  emitir(0x48, 0x8d, 0x1d, 0, 0, 0, 0) // arena em rbx
+  emitir(0x4c, 0x8d, 0x83, 0, 0, 0, 0) // r8 = esquerda
+  emitir(0x4c, 0x8d, 0x8b, 0, 0, 0, 0) // r9 = direita
+  emitir(0x48, 0x83, 0xec, 24)
+  emitir(0x48, 0xc7, 0x04, 0x24, TIPOS_VALOR_NATIVOS.NÚMERO, 0, 0, 0)
+  emitir(0x48, 0xc7, 0x44, 0x24, 16, 0, 0, 0, 0)
+
+  if (unária || lógica) {
+    emitir(0x4c, 0x89, 0xc0) // rax = esquerda
+    desvio([0xe8], "verdade")
+    emitir(0x85, 0xc0)
+    if (unária) {
+      se(0x84, "um")
+      saltar("zero")
+    } else {
+      se(operador === "&&" ? 0x84 : 0x85, "resultado_esquerda")
+      emitir(0x4c, 0x89, 0xce) // rsi = direita
+      saltar("escrever")
+      marcar("resultado_esquerda")
+      emitir(0x4c, 0x89, 0xc6)
+      saltar("escrever")
+    }
+  } else if (aritmética) {
+    número()
+    if (operador === "%") {
+      emitir(0x41, 0xdd, 0x41, 8, 0x41, 0xdd, 0x40, 8) // fld direita; fld esquerda
+      emitir(0xd9, 0xf8, 0xdf, 0xe0, 0xf6, 0xc4, 4, 0x75, 0xf7) // fprem até C2 = 0
+      emitir(0xdd, 0x5c, 0x24, 8, 0xdd, 0xd8)
+    } else {
+      emitir(0xf2, 0x0f, operador === "+" ? 0x58 : operador === "-" ? 0x5c : operador === "*" ? 0x59 : 0x5e, 0xc1)
+      emitir(0xf2, 0x0f, 0x11, 0x44, 0x24, 8)
+    }
+    saltar("resultado_número")
+  } else if (ordem) {
+    número()
+    emitir(0x66, 0x0f, 0x2e, 0xc1) // ucomisd
+    se(0x8a, "zero") // NaN
+    se({ "<": 0x82, "<=": 0x86, ">": 0x87, ">=": 0x83 }[operador], "um")
+    saltar("zero")
+  } else {
+    emitir(0x49, 0x8b, 0x00, 0x49, 0x3b, 0x01) // comparar tags
+    se(0x84, "mesmo_tipo")
+    if (operador === "==" || operador === "!=") {
+      emitir(0x48, 0x83, 0xf8, 1)
+      se(0x87, "erro")
+      emitir(0x49, 0x83, 0x39, 1)
+      se(0x87, "erro")
+      saltar("igual")
+    } else saltar("diferente")
+    marcar("mesmo_tipo")
+    emitir(0x48, 0x83, 0xf8, TIPOS_VALOR_NATIVOS.FUNÇÃO)
+    se(0x87, "erro")
+    emitir(0x48, 0x83, 0xf8, TIPOS_VALOR_NATIVOS.NÚMERO)
+    se(0x84, "igualdade_numérica")
+    emitir(0x48, 0x83, 0xf8, TIPOS_VALOR_NATIVOS.TEXTO)
+    se(0x84, "igualdade_texto")
+    emitir(0x48, 0x83, 0xf8, TIPOS_VALOR_NATIVOS.LISTA)
+    se(0x83, "igualdade_referência")
+    emitir(0x49, 0x8b, 0x40, 8, 0x49, 0x3b, 0x41, 8)
+    se(0x84, "igual")
+    saltar("diferente")
+    marcar("igualdade_referência")
+    emitir(0x4d, 0x39, 0xc8)
+    se(0x84, "igual")
+    saltar("diferente")
+    marcar("igualdade_numérica")
+    número()
+    emitir(0x66, 0x0f, 0x2e, 0xc1)
+    se(0x8a, "diferente")
+    se(0x84, "igual")
+    saltar("diferente")
+    marcar("igualdade_texto")
+    emitir(0x49, 0x8b, 0x48, 16, 0x49, 0x3b, 0x49, 16)
+    se(0x85, "diferente")
+    emitir(0x48, 0x85, 0xc9)
+    se(0x84, "igual")
+    emitir(0x49, 0x8b, 0x70, 8, 0x48, 0x01, 0xde)
+    emitir(0x49, 0x8b, 0x79, 8, 0x48, 0x01, 0xdf)
+    emitir(0xfc, 0xf3, 0xa6) // cld; repe cmpsb
+    se(0x84, "igual")
+    saltar("diferente")
+    marcar("igual")
+    saltar(operador === "!=" || operador === "!==" ? "zero" : "um")
+    marcar("diferente")
+    saltar(operador === "!=" || operador === "!==" ? "um" : "zero")
+  }
+
+  marcar("um")
+  emitir(0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0xf0, 0x3f) // 1.0
+  emitir(0x48, 0x89, 0x44, 0x24, 8)
+  saltar("resultado_número")
+  marcar("zero")
+  emitir(0x48, 0xc7, 0x44, 0x24, 8, 0, 0, 0, 0)
+  marcar("resultado_número")
+  emitir(0x48, 0x89, 0xe6) // rsi = registro na pilha
+  marcar("escrever")
+  emitir(0xba, 24, 0, 0, 0)
+  marcar("laço_escrita")
+  emitir(0xb8, 1, 0, 0, 0, 0xbf, 1, 0, 0, 0, 0x0f, 0x05)
+  emitir(0x48, 0x83, 0xf8, 0xfc)
+  se(0x84, "laço_escrita")
+  emitir(0x48, 0x85, 0xc0)
+  se(0x8e, "falha")
+  emitir(0x48, 0x01, 0xc6, 0x48, 0x29, 0xc2)
+  se(0x85, "laço_escrita")
+  emitir(...encerrar(0))
+  marcar("erro")
+  emitir(0x48, 0x8d, 0xb3, 0, 0, 0, 0)
+  const posição_erro = bytes.length - 4
+  emitir(0xba, mensagem.length, 0, 0, 0, 0xb8, 1, 0, 0, 0, 0xbf, 2, 0, 0, 0, 0x0f, 0x05)
+  marcar("falha")
+  emitir(...encerrar(1))
+
+  if (unária || lógica) {
+    marcar("verdade")
+    emitir(0x48, 0x8b, 0x08) // rcx = tag
+    emitir(0x48, 0x83, 0xf9, TIPOS_VALOR_NATIVOS.FUNÇÃO)
+    se(0x87, "erro")
+    emitir(0x48, 0x83, 0xf9, TIPOS_VALOR_NATIVOS.NULO)
+    se(0x86, "falso")
+    emitir(0x48, 0x83, 0xf9, TIPOS_VALOR_NATIVOS.NÚMERO)
+    se(0x84, "verdade_número")
+    emitir(0x48, 0x83, 0xf9, TIPOS_VALOR_NATIVOS.BOOLEANO)
+    se(0x84, "verdade_dados")
+    emitir(0x48, 0x83, 0xf9, TIPOS_VALOR_NATIVOS.TEXTO)
+    se(0x85, "verdadeiro")
+    emitir(0x48, 0x83, 0x78, 16, 0)
+    se(0x84, "falso")
+    saltar("verdadeiro")
+    marcar("verdade_dados")
+    emitir(0x48, 0x83, 0x78, 8, 1)
+    se(0x87, "erro")
+    se(0x84, "verdadeiro")
+    saltar("falso")
+    marcar("verdade_número")
+    emitir(0xf2, 0x0f, 0x10, 0x40, 8, 0x66, 0x0f, 0x57, 0xc9)
+    emitir(0x66, 0x0f, 0x2e, 0xc1)
+    se(0x8a, "falso")
+    se(0x84, "falso")
+    marcar("verdadeiro")
+    emitir(0xb8, 1, 0, 0, 0, 0xc3)
+    marcar("falso")
+    emitir(0x31, 0xc0, 0xc3)
+  }
+  while ((INÍCIO_CÓDIGO + bytes.length) % 8 !== 0) emitir(0x90)
+  const código = Buffer.from(bytes)
+  código.writeInt32LE(código.length - 7, 3)
+  código.writeInt32LE(a.referência, 10)
+  código.writeInt32LE(b?.referência ?? 0, 17)
+  código.writeInt32LE(erro_referência, posição_erro)
+  for (const [posição, destino] of referências) {
+    código.writeInt32LE(rótulos.get(destino) - posição - 4, posição)
+  }
+  return elf(código, memória.dados.subarray(0, memória.posição))
+}
+
 export const valor_para_linux_x86_64 = valor => {
   const representação = representar_valor_nativo(valor)
   const memória = representação.memória

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { spawnSync } from "node:child_process"
 import { avaliar } from "../fonte/módulo.js"
+import { árvore_para_valor } from "../fonte/árvore-para-valor.js"
 import {
   ABI_VALOR_NATIVO,
   ErroDeAlocaçãoNativa,
@@ -15,7 +16,38 @@ import {
   representar_valor_nativo,
   valor_para_linux_x86_64,
   obter_valor_nativo,
+  operação_para_linux_x86_64,
 } from "../fonte/valor-para-linux-x86_64.js"
+
+const executar_operação = (operador, esquerda, direita, alterar) => {
+  const binário = operação_para_linux_x86_64(operador, esquerda, direita)
+  const arena = 127 + binário.readInt32LE(123)
+  if (alterar) alterar(binário, arena)
+  const diretório = mkdtempSync(join(tmpdir(), "0-operação-"))
+  try {
+    const caminho = join(diretório, "programa")
+    writeFileSync(caminho, binário, { mode: 0o755 })
+    const execução = spawnSync(caminho, [], { timeout: 5000 })
+    if (execução.error) throw execução.error
+    assert.equal(execução.signal, null)
+    if (execução.status !== 0) return { erro: execução.stderr.toString(), status: execução.status }
+    assert.equal(execução.stdout.length, ABI_VALOR_NATIVO.TAMANHO)
+    const memória = new MemóriaNativa(binário.length - arena + ABI_VALOR_NATIVO.TAMANHO + 7)
+    memória.alocar(binário.length - arena, 1)
+    memória.escrever(0, binário.subarray(arena))
+    const referência = memória.alocar(ABI_VALOR_NATIVO.TAMANHO)
+    memória.escrever(referência, execução.stdout)
+    const registro = ler_valor_nativo(memória, referência)
+    if (registro.tipo === TIPOS_VALOR_NATIVOS.AUSENTE) return { valor: undefined, registro }
+    if (registro.tipo === TIPOS_VALOR_NATIVOS.NULO) return { valor: null, registro }
+    if (registro.tipo === TIPOS_VALOR_NATIVOS.TEXTO) {
+      return { valor: memória.ler(Number(registro.dados), Number(registro.extra)).toString(), registro }
+    }
+    return { valor: registro.valor, registro }
+  } finally {
+    rmSync(diretório, { recursive: true, force: true })
+  }
+}
 
 const verificar = ({ fonte, stdout, stderr = "", status }) => {
   const binário = valor_para_linux_x86_64(avaliar(fonte))
@@ -65,6 +97,85 @@ const verificar_erro_de_escrita = () => {
 }
 
 export default [
+  {
+    função: () => {
+      if (process.platform !== "linux" || process.arch !== "x64") return true
+      const avaliar_operação = (operador, esquerda, direita) => árvore_para_valor({
+        operação: { operador, esquerda: { identificador: "a" }, direita: { identificador: "b" } },
+      }, new Map([["a", { avaliada: true, valor: esquerda }], ["b", { avaliada: true, valor: direita }]]))
+      const calcular_js = {
+        "+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b,
+        "/": (a, b) => a / b, "%": (a, b) => a % b,
+        "<": (a, b) => Number(a < b), "<=": (a, b) => Number(a <= b),
+        ">": (a, b) => Number(a > b), ">=": (a, b) => Number(a >= b),
+        "==": (a, b) => Number(a == b), "!=": (a, b) => Number(a != b),
+        "===": (a, b) => Number(a === b), "!==": (a, b) => Number(a !== b),
+      }
+      const pares = [
+        [7, 3], [-17, 5], [0, -1], [-0, 0], [1, 0], [0, 0],
+        [NaN, 1], [Infinity, Infinity], [-Infinity, 2], [1, Infinity],
+        [Number.MAX_VALUE, Number.MIN_VALUE], [Number.MIN_VALUE, 2],
+      ]
+      for (const [operador, calcular] of Object.entries(calcular_js)) {
+        for (const [a, b] of pares) {
+          const esperado = calcular(a, b)
+          const avaliado = avaliar_operação(operador, a, b)
+          if (typeof avaliado === "number") assert.ok(Object.is(avaliado, esperado))
+          const resultado = executar_operação(operador, a, b)
+          assert.ok(Object.is(resultado.valor, esperado), `${operador}: ${a}, ${b}`)
+        }
+      }
+      return true
+    },
+    retorno_esperado: true,
+  },
+  {
+    função: () => {
+      if (process.platform !== "linux" || process.arch !== "x64") return true
+      const função = avaliar("mensagem => [mensagem 0 ; 60 ; 7]")
+      for (const valor of [undefined, null, false, true, 0, -0, NaN, Infinity, "", "0", [], { objeto: {} }, função]) {
+        const condição = árvore_para_valor({
+          operação: { operador: "??", esquerda: { identificador: "a" }, direita: 7 },
+        }, new Map([["a", { avaliada: true, valor }]]))
+        assert.ok(Object.is(condição, valor || 7))
+        assert.equal(executar_operação("!", valor).valor, Number(!valor))
+        for (const operador of ["&&", "||", "??"]) {
+          const resultado = executar_operação(operador, valor, 7)
+          const seleciona_esquerda = operador === "&&" ? !valor : !!valor
+          if (seleciona_esquerda && valor !== null && typeof valor === "object") {
+            assert.equal(resultado.registro.tipo, representar_valor_nativo(valor).tipo)
+          } else {
+            assert.ok(Object.is(resultado.valor, seleciona_esquerda ? valor : 7))
+          }
+        }
+      }
+      for (const [a, b] of [
+        ["", ""], ["olá\0", "olá\0"], ["á", "a"], [false, false], [true, false],
+        [null, undefined], [1, "1"], [true, 1], [[], []], [{}, {}],
+      ]) {
+        for (const operador of ["===", "!=="]) {
+          assert.equal(executar_operação(operador, a, b).valor, Number(operador === "===" ? a === b : a !== b))
+        }
+      }
+      const lista = []
+      assert.equal(executar_operação("===", lista, lista).valor, 1)
+      assert.equal(executar_operação("==", null, undefined).valor, 1)
+      assert.equal(executar_operação("!=", null, undefined).valor, 0)
+      for (const [operador, a, b] of [["+", true, 1], ["<", "a", "b"], ["==", 1, "1"]]) {
+        const resultado = executar_operação(operador, a, b)
+        assert.equal(resultado.status, 1)
+        assert.match(resultado.erro, /Tipos inválidos ou não suportados/)
+      }
+      assert.throws(() => operação_para_linux_x86_64("**", 2, 3), /não suportada/)
+      assert.throws(() => operação_para_linux_x86_64("+", Symbol(), 1), /não suportado/)
+      const alterado = executar_operação("+", 2, 3, (binário, arena) => {
+        binário.writeDoubleLE(40, arena + ABI_VALOR_NATIVO.DADOS)
+      })
+      assert.equal(alterado.valor, 43)
+      return true
+    },
+    retorno_esperado: true,
+  },
   ...[
     { fonte: "7", stdout: "7\n", status: 0 },
     { fonte: '"olá"', stdout: "olá\n", status: 0 },
