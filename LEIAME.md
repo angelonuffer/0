@@ -139,6 +139,25 @@ funções falham explicitamente. Para outros valores, a formatação ainda é fe
 na geração, e a escrita nativa lê um registro de texto na mesma ABI. Não há
 avaliador ou formatador geral de valores em tempo de execução.
 
+`operação_para_linux_x86_64(operador, esquerda, direita)` gera um ELF que
+executa uma operação sobre registros da arena. O resultado é escrito em stdout
+como um registro binário de 24 bytes nessa ABI; referências no resultado
+continuam relativas à arena embutida no ELF. Em caso de tipos não suportados,
+o programa escreve um erro em stderr e termina com status 1. Operadores não
+suportados e valores não representáveis são rejeitados na geração.
+
+São suportados `!`, `&&`, `||` e `??` (este último usa falsidade, não apenas
+ausência), `+`, `-`, `*`, `/`, `%`, comparações numéricas e igualdade.
+Comparações retornam o número 0 ou 1. A aritmética exige dois números;
+comparações ordenadas exigem dois números; igualdade estrita distingue tags,
+compara textos pelo conteúdo e coleções por identidade. A igualdade não estrita
+também aceita `null` e ausente entre si, mas outras combinações de tags
+diferentes são rejeitadas, sem coerção. Outros operadores, incluindo `**`,
+ainda não são suportados. Os dois operandos já devem ser valores concretos:
+esta interface não avalia expressões nem implementa curto-circuito de efeitos.
+Resultados não finitos são números IEEE-754 no runtime; o avaliador mantém
+operações que produzem esses resultados como expressões simbólicas.
+
 ## Usar como Dev Container Feature
 
 Adicione a feature a `.devcontainer/devcontainer.json`:
